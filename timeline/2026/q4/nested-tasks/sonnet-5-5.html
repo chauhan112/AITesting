@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nested-Task · Tailwind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          paper: "#fff6e5", ink: "#1b1a17", coral: "#ff6b4a",
+          sun: "#ffc83d", mint: "#58d6a4", sky: "#6db8ff", lilac: "#b79cff",
+        },
+        fontFamily: {
+          sans: ['"Bricolage Grotesque"', "system-ui", "sans-serif"],
+          mono: ['"DM Mono"', "ui-monospace", "monospace"],
+        },
+        boxShadow: {
+          hard: "3px 3px 0 #1b1a17",
+          "hard-md": "4px 4px 0 #1b1a17",
+          "hard-lg": "7px 7px 0 #1b1a17",
+          coral: "6px 6px 0 #ff6b4a",
+          "coral-sm": "3px 3px 0 #ff6b4a",
+        },
+        borderWidth: { 3: "3px", "2.5": "2.5px" },
+      },
+    },
+  };
+</script>
+<style type="text/tailwindcss">
+  @layer base {
+    body {
+      background-image: radial-gradient(rgba(27,26,23,.12) 1px, transparent 1.2px);
+      background-size: 22px 22px;
+    }
+    input[type=number] { -moz-appearance: textfield; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    :focus-visible { outline: 3px solid #6db8ff; outline-offset: 2px; }
+  }
+  @layer components {
+    .btn-hard {
+      @apply border-2.5 border-ink rounded-xl shadow-hard transition-all duration-100
+             hover:-translate-x-px hover:-translate-y-px hover:shadow-hard-md
+             active:translate-x-[3px] active:translate-y-[3px] active:shadow-none;
+    }
+    .h2-tag { @apply inline-block -rotate-[1.2deg] bg-sky border-2.5 border-ink rounded-[10px] px-3 text-2xl font-extrabold tracking-tight; }
+    .ruled {
+      background-image: repeating-linear-gradient(transparent 0 26.8px, rgba(0,0,0,.06) 26.8px 27.8px);
+      background-attachment: local;
+    }
+  }
+</style>
+</head>
+<body class="min-h-screen bg-paper font-sans text-ink antialiased">
+<div class="mx-auto max-w-[820px] px-4 pb-24 pt-7">
+
+  <!-- Nav -->
+  <div class="mb-8 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 text-xl font-extrabold tracking-tight">
+      <span class="h-7 w-7 rounded-[50%_50%_50%_8px] border-2.5 border-ink bg-coral"></span>Nested-Task
+    </div>
+    <button id="newBtn" type="button" class="btn-hard bg-sun px-3.5 py-2 text-sm font-bold">+ New task</button>
+  </div>
+
+  <!-- Hero -->
+  <header class="relative overflow-hidden rounded-3xl border-2.5 border-ink bg-white p-6 pb-5 shadow-hard-lg">
+    <span class="absolute -right-9 -top-9 h-32 w-32 rounded-full border-2.5 border-ink bg-lilac"></span>
+    <span class="absolute right-14 top-[18px] h-9 w-9 rotate-[18deg] rounded-lg border-2.5 border-ink bg-mint"></span>
+    <div class="font-mono text-xs font-medium uppercase tracking-[.12em]">Task · <span id="crumb">Improvements</span></div>
+    <input id="title" aria-label="Task title" value="Improvements"
+      class="relative z-10 mb-3.5 mt-1.5 w-full border-0 bg-transparent p-0 pr-20 text-4xl font-extrabold leading-[.98] tracking-[-.04em] outline-none focus:bg-[linear-gradient(transparent_62%,#ffc83d_62%)] sm:pr-28 sm:text-6xl">
+    <div class="relative z-10 flex flex-wrap items-center gap-2">
+      <span class="rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 font-mono text-xs">#157</span>
+      <span class="rounded-full border-2 border-ink bg-paper px-2.5 py-0.5 font-mono text-xs">Created 08.08.2026</span>
+      <button id="status" type="button" data-s="pending"
+        class="inline-flex items-center gap-2 rounded-full border-2 border-ink bg-sun px-3 py-0.5 text-[13px] font-bold transition-colors data-[s=done]:bg-mint">
+        <i class="h-[9px] w-[9px] rounded-full border-2 border-ink bg-white"></i><span id="statusTxt">Pending</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Description -->
+  <section class="mt-8">
+    <div class="mb-3 flex items-center justify-between gap-3">
+      <h2 class="h2-tag">Description</h2>
+      <span id="dcount" class="font-mono text-xs"></span>
+    </div>
+    <textarea id="desc" rows="10" aria-label="Description" placeholder="What is this task about?"
+      class="ruled min-h-[250px] w-full resize-y rounded-[18px] border-2.5 border-ink bg-white px-[18px] py-4 text-base leading-[1.7] shadow-hard-md outline-none transition-shadow focus:shadow-coral"></textarea>
+  </section>
+
+  <!-- Metrics -->
+  <section class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div class="rounded-2xl border-2.5 border-ink bg-[#ffe1da] px-3.5 py-2.5 shadow-hard">
+      <label for="est" class="block font-mono text-[11px] uppercase tracking-[.08em]">Estimate</label>
+      <input id="est" type="number" min="0" placeholder="—" class="w-full border-0 bg-transparent p-0 text-3xl font-extrabold outline-none placeholder:text-ink/20">
+    </div>
+    <div class="rounded-2xl border-2.5 border-ink bg-[#dff5ff] px-3.5 py-2.5 shadow-hard">
+      <label for="estt" class="block font-mono text-[11px] uppercase tracking-[.08em]">Est. hours</label>
+      <input id="estt" type="number" min="0" step="any" placeholder="—" class="w-full border-0 bg-transparent p-0 text-3xl font-extrabold outline-none placeholder:text-ink/20">
+    </div>
+    <div class="rounded-2xl border-2.5 border-ink bg-[#e4ffe9] px-3.5 py-2.5 shadow-hard">
+      <label for="inv" class="block font-mono text-[11px] uppercase tracking-[.08em]">Invested h</label>
+      <input id="inv" type="number" min="0" step="any" value="0" class="w-full border-0 bg-transparent p-0 text-3xl font-extrabold outline-none placeholder:text-ink/20">
+    </div>
+  </section>
+
+  <!-- Subtasks -->
+  <section class="mt-8">
+    <div class="mb-3 flex items-center justify-between gap-3">
+      <h2 class="h2-tag">Subtasks</h2>
+      <span id="pcount" class="font-mono text-xs"></span>
+    </div>
+    <div class="mb-4 h-[22px] overflow-hidden rounded-full border-2.5 border-ink bg-white" aria-hidden="true">
+      <span id="meter" class="block h-full w-0 bg-[repeating-linear-gradient(-45deg,#58d6a4_0_10px,#43c492_10px_20px)] transition-[width] duration-500 ease-[cubic-bezier(.3,1.4,.5,1)]"></span>
+    </div>
+    <div id="rootForm"></div>
+    <ul id="tree" class="grid list-none gap-2.5 p-0"></ul>
+    <button id="addRoot" type="button"
+      class="mt-3.5 w-full rounded-[14px] border-2.5 border-dashed border-ink bg-transparent p-3 text-base font-extrabold transition-all hover:border-solid hover:bg-sun hover:shadow-hard-md">+ Add subtask</button>
+  </section>
+</div>
+
+<div id="toast" role="status" aria-live="polite"
+  class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 translate-y-8 -rotate-2 rounded-xl bg-ink px-4 py-2.5 font-bold text-paper opacity-0 transition-all duration-300 ease-[cubic-bezier(.3,1.5,.5,1)] data-[show=true]:translate-y-0 data-[show=true]:opacity-100"></div>
+
+<script>
+(() => {
+  let uid = 1;
+  const mk = (text, done = false, children = []) => ({ id: uid++, text, done, children, open: true });
+  const data = {
+    title: "Improvements",
+    desc: "All kinds of apps and tasks",
+    status: "pending",
+    tree: [
+      mk("nested- tasks improve the description field, make it multiline, show at least 10lines"),
+      mk("Add search browser in ai chats"),
+      mk("Simplify the move in domain ops logger", false, [mk("Just like nested tasks")]),
+      mk("terminal app"),
+    ],
+  };
+  const LEVEL_BG = ["bg-sun", "bg-sky", "bg-lilac", "bg-coral"];
+  const $ = s => document.querySelector(s);
+  const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let tt;
+  const toast = m => {
+    const t = $("#toast"); t.textContent = m; t.dataset.show = "true";
+    clearTimeout(tt); tt = setTimeout(() => t.dataset.show = "false", 1600);
+  };
+  const walk = (l, f) => l.forEach(n => { f(n); walk(n.children, f); });
+  const find = (id, list = data.tree) => {
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === id) return { node: list[i], list, index: i };
+      const r = find(id, list[i].children); if (r) return r;
+    }
+    return null;
+  };
+
+  const ROW = "flex items-center gap-2.5 rounded-[14px] border-2.5 border-ink px-2.5 py-2 shadow-hard transition-all duration-100 hover:-translate-x-px hover:-translate-y-px hover:shadow-hard-md";
+  const MINI = "h-7 w-7 rounded-lg border-2 border-ink bg-white p-0 text-[13px] font-extrabold leading-none hover:bg-ink hover:text-white";
+
+  function renderNode(n, d) {
+    const kids = n.children.length;
+    const bg = n.done ? "bg-[#e9e5da]" : LEVEL_BG[Math.min(d, 3)];
+    return `<li class="node" data-id="${n.id}">
+      <div class="${ROW} ${bg} group">
+        <button data-act="fold" aria-label="${n.open ? "Collapse" : "Expand"}"
+          class="h-[22px] w-[22px] border-0 bg-transparent p-0 font-mono font-extrabold ${kids ? "" : "invisible"}">${kids ? (n.open ? "−" : "+") : ""}</button>
+        <button data-act="toggle" aria-label="Mark ${n.done ? "as pending" : "as completed"}"
+          class="grid h-[26px] w-[26px] shrink-0 place-items-center rounded-lg border-2.5 border-ink p-0 transition-transform hover:-rotate-[8deg] hover:scale-110 ${n.done ? "bg-mint" : "bg-white"}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1b1a17" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"
+            class="h-[15px] w-[15px] transition-transform duration-200 ease-[cubic-bezier(.3,1.8,.5,1)] ${n.done ? "scale-100" : "scale-0"}"><path d="M20 6 9 17l-5-5"/></svg>
+        </button>
+        <input data-act="edit" value="${esc(n.text)}" aria-label="Subtask text"
+          class="min-w-0 flex-1 border-0 bg-transparent px-0 py-0.5 text-base font-semibold outline-none focus:underline focus:decoration-wavy focus:underline-offset-4 ${n.done ? "line-through opacity-55" : ""}">
+        ${kids ? `<span class="rounded-full border-2 border-ink bg-white px-2 font-mono text-[11px]">${n.children.filter(c => c.done).length}/${kids}</span>` : ""}
+        <div class="flex gap-1">
+          <button data-act="child" title="Add nested subtask" aria-label="Add nested subtask" class="${MINI}">↳</button>
+          <button data-act="del" title="Delete" aria-label="Delete subtask" class="${MINI} hover:!bg-coral hover:!text-ink">✕</button>
+        </div>
+      </div>
+      <div class="slot"></div>
+      ${n.open && kids ? `<ul class="ml-5 mt-2.5 grid list-none gap-2.5 border-l-[3px] border-dashed border-ink p-0 pl-3 sm:ml-[22px] sm:pl-3.5">${n.children.map(c => renderNode(c, d + 1)).join("")}</ul>` : ""}
+    </li>`;
+  }
+
+  function render() {
+    $("#tree").innerHTML = data.tree.length
+      ? data.tree.map(n => renderNode(n, 0)).join("")
+      : `<li class="rounded-[14px] border-2.5 border-dashed border-ink bg-white/60 p-5 text-center font-bold">No subtasks yet. Add the first one!</li>`;
+    const all = []; walk(data.tree, n => all.push(n));
+    const dn = all.filter(n => n.done).length;
+    $("#pcount").textContent = all.length ? `${dn} of ${all.length} done` : "";
+    const pct = all.length ? dn / all.length * 100 : 0;
+    const m = $("#meter");
+    m.style.width = pct + "%";
+    m.classList.toggle("border-r-[2.5px]", pct > 0 && pct < 100);
+    m.classList.add("border-ink");
+  }
+
+  function openAdd(host, ph, onAdd) {
+    document.querySelectorAll(".inline-add").forEach(f => f.remove());
+    const f = document.createElement("form");
+    f.className = "inline-add my-2.5 flex flex-wrap gap-2";
+    f.innerHTML = `
+      <input placeholder="${ph}" aria-label="${ph}" maxlength="200"
+        class="min-w-[160px] flex-1 rounded-xl border-2.5 border-ink bg-white px-3 py-2 text-[15px] outline-none focus:shadow-coral-sm">
+      <button type="submit" class="rounded-xl border-2.5 border-ink bg-mint px-3.5 py-2 font-extrabold">Add</button>
+      <button type="button" class="cancel rounded-xl border-2.5 border-ink bg-white px-3.5 py-2 font-extrabold">Cancel</button>`;
+    host.appendChild(f);
+    f.addEventListener("submit", e => { e.preventDefault(); const v = f.querySelector("input").value.trim(); if (v) onAdd(v); });
+    f.querySelector(".cancel").addEventListener("click", () => f.remove());
+    f.querySelector("input").focus();
+  }
+
+  $("#tree").addEventListener("click", e => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const li = b.closest("li.node"); if (!li) return;
+    const id = +li.dataset.id;
+    const hit = find(id); if (!hit) return; const n = hit.node;
+    switch (b.dataset.act) {
+      case "toggle": n.done = !n.done; render(); break;
+      case "fold": n.open = !n.open; render(); break;
+      case "del": hit.list.splice(hit.index, 1); render(); toast("Deleted"); break;
+      case "child":
+        n.open = true; render();
+        openAdd($(`li.node[data-id="${id}"] > .slot`), "New nested subtask", v => {
+          n.children.push(mk(v)); n.open = true; render(); toast("Nested subtask added");
+        });
+        break;
+    }
+  });
+  $("#tree").addEventListener("input", e => {
+    if (e.target.dataset.act !== "edit") return;
+    const hit = find(+e.target.closest("li.node").dataset.id); if (hit) hit.node.text = e.target.value;
+  });
+  $("#tree").addEventListener("keydown", e => { if (e.target.dataset.act === "edit" && e.key === "Enter") e.target.blur(); });
+
+  $("#addRoot").addEventListener("click", () => {
+    openAdd($("#rootForm"), "New subtask", v => { data.tree.push(mk(v)); render(); toast("Subtask added"); });
+  });
+
+  const title = $("#title");
+  title.addEventListener("input", () => { data.title = title.value; $("#crumb").textContent = title.value || "Untitled"; });
+  const desc = $("#desc"); desc.value = data.desc;
+  const dc = () => { const l = desc.value ? desc.value.split("\n").length : 0; $("#dcount").textContent = `${desc.value.length} chars · ${l} ln`; };
+  desc.addEventListener("input", () => { data.desc = desc.value; dc(); });
+  $("#status").addEventListener("click", e => {
+    data.status = data.status === "done" ? "pending" : "done";
+    e.currentTarget.dataset.s = data.status;
+    $("#statusTxt").textContent = data.status === "done" ? "Completed" : "Pending";
+  });
+  $("#newBtn").addEventListener("click", () => { title.focus(); title.select(); toast("Type a name for the new task"); });
+
+  dc(); render();
+})();
+</script>
+</body>
+</html>

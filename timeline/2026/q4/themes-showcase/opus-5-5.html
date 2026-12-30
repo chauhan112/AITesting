@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Palette Atelier — 20 Theme Showcase</title>
+<meta name="theme-color" content="#f8fafc" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style>
+  :root {
+    --bg:#f8fafc; --surface:#eef2f6; --border:#dbe2ea; --text:#0f172a;
+    --muted:#475569; --accent:#1d4ed8; --on:#ffffff; --alt:#64748b;
+    --page-accent:#1d4ed8;
+  }
+  html { background: var(--bg); color: var(--text); }
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  .font-display { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+  .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+
+  /* fallback theme-change animation */
+  html.animating, html.animating * {
+    transition: background-color .5s ease, color .5s ease, border-color .5s ease, fill .5s ease, stroke .5s ease, outline-color .5s ease !important;
+  }
+  /* circle reveal via View Transitions */
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .outline-num { color: transparent; -webkit-text-stroke: 1.5px var(--border); }
+  .ink-underline {
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-repeat: no-repeat; background-size: 100% .09em; background-position: 0 92%;
+  }
+
+  .card[data-active="true"] { outline: 3px solid var(--page-accent); outline-offset: 5px; }
+  .card { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 24px 48px -24px rgba(0,0,0,.35); }
+
+  .sliver { flex: 1 1 0; transition: flex-grow .45s cubic-bezier(.2,.8,.2,1); }
+  .sliver:hover, .sliver:focus-visible { flex-grow: 4; }
+  .sliver[data-active="true"] { flex-grow: 5; }
+  .sliver .lbl { opacity: 0; transition: opacity .25s; writing-mode: vertical-rl; transform: rotate(180deg); }
+  .sliver:hover .lbl, .sliver:focus-visible .lbl, .sliver[data-active="true"] .lbl { opacity: 1; }
+
+  .bar { transform-origin: bottom; animation: grow .8s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes grow { from { transform: scaleY(.05); } }
+
+  .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+  .switch[aria-checked="true"] .knob { transform: translateX(20px); background: var(--on); }
+  .knob { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+
+  :focus-visible { outline: 2px solid var(--page-accent); outline-offset: 3px; }
+  input[type="range"], input[type="checkbox"] { accent-color: var(--accent); }
+
+  dialog::backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(3px); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .card:hover { transform: none; }
+  }
+</style>
+</head>
+<body class="min-h-screen antialiased selection:bg-[var(--accent)] selection:text-[var(--on)]">
+<div class="grain pointer-events-none fixed inset-0 z-[60] opacity-[.045]" aria-hidden="true"></div>
+
+<!-- Header -->
+<header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/85 backdrop-blur-md">
+  <div class="mx-auto flex max-w-[1400px] flex-wrap items-center gap-3 px-5 py-3 md:px-8">
+    <a href="#top" class="flex items-center gap-3 mr-auto" aria-label="Palette Atelier home">
+      <span class="grid h-9 w-9 grid-cols-2 overflow-hidden rounded-lg border border-[var(--border)]" aria-hidden="true">
+        <span class="bg-[var(--bg)]"></span><span class="bg-[var(--surface)]"></span>
+        <span class="bg-[var(--alt)]"></span><span class="bg-[var(--accent)]"></span>
+      </span>
+      <span class="leading-tight">
+        <span class="font-display block text-lg font-semibold italic">Palette Atelier</span>
+        <span class="block text-[11px] uppercase tracking-[.2em] text-[var(--muted)]">10 dark · 10 light</span>
+      </span>
+    </a>
+
+    <div role="group" aria-label="Filter themes" class="flex rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 text-sm">
+      <button data-filter="all" class="rounded-full px-3.5 py-1.5 font-medium">All <span class="opacity-60">20</span></button>
+      <button data-filter="Light" class="rounded-full px-3.5 py-1.5 font-medium">Light <span class="opacity-60">10</span></button>
+      <button data-filter="Dark" class="rounded-full px-3.5 py-1.5 font-medium">Dark <span class="opacity-60">10</span></button>
+    </div>
+    <button id="shuffle" class="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium hover:bg-[var(--surface)]" title="Random theme (R)">
+      ⤨ Shuffle
+    </button>
+    <button id="exportBtn" class="rounded-full bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-[var(--on)] hover:opacity-90" title="Export (E)">
+      Export code
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Hero -->
+  <section class="relative overflow-hidden">
+    <div id="bigNum" class="outline-num font-display pointer-events-none absolute -right-6 -top-10 select-none text-[16rem] font-bold leading-none md:text-[24rem]" aria-hidden="true">01</div>
+    <div class="relative mx-auto grid max-w-[1400px] gap-10 px-5 py-14 md:px-8 md:py-20 lg:grid-cols-12 lg:items-center">
+      <div class="lg:col-span-7">
+        <p id="eyebrow" class="mb-5 font-mono text-xs uppercase tracking-[.25em] text-[var(--muted)]">Now wearing</p>
+        <h1 class="font-display text-[clamp(3rem,9vw,7.5rem)] font-semibold italic leading-[.92] tracking-tight">
+          <span id="heroName" class="ink-underline">Minimal</span>
+        </h1>
+        <p id="heroMood" class="mt-6 max-w-xl text-lg text-[var(--muted)]"></p>
+
+        <div id="heroBadges" class="mt-7 flex flex-wrap gap-2"></div>
+        <div id="heroChips" class="mt-6 flex flex-wrap gap-2"></div>
+
+        <div class="mt-9 flex flex-wrap items-center gap-3">
+          <button id="prev" class="rounded-full border border-[var(--border)] px-5 py-2.5 text-sm font-medium hover:bg-[var(--surface)]" aria-label="Previous theme">← Prev</button>
+          <button id="next" class="rounded-full border border-[var(--border)] px-5 py-2.5 text-sm font-medium hover:bg-[var(--surface)]" aria-label="Next theme">Next →</button>
+          <span class="text-xs text-[var(--muted)]">or use <kbd class="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono">←</kbd> <kbd class="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono">→</kbd> <kbd class="rounded border border-[var(--border)] px-1.5 py-0.5 font-mono">R</kbd></span>
+        </div>
+      </div>
+
+      <!-- Live specimen -->
+      <div class="lg:col-span-5">
+        <div class="rounded-[28px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,.45)] md:p-6">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-xs font-semibold uppercase tracking-[.18em] text-[var(--muted)]">BEM-Fälle · Quartal</p>
+              <p class="font-display mt-1 text-5xl font-semibold">128</p>
+              <p class="mt-1 text-sm text-[var(--muted)]"><span class="font-semibold text-[var(--accent)]">▲ 14 %</span> ggü. Vorquartal</p>
+            </div>
+            <div role="tablist" aria-label="Zeitraum" class="flex rounded-full border border-[var(--border)] bg-[var(--bg)] p-1 text-xs" id="tabs">
+              <button role="tab" aria-selected="false" class="rounded-full px-2.5 py-1">W</button>
+              <button role="tab" aria-selected="true" class="rounded-full px-2.5 py-1">M</button>
+              <button role="tab" aria-selected="false" class="rounded-full px-2.5 py-1">Q</button>
+            </div>
+          </div>
+
+          <div id="bars" class="mt-6 flex h-36 items-end gap-2" aria-hidden="true"></div>
+          <div class="mt-2 flex justify-between font-mono text-[10px] text-[var(--muted)]"><span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span></div>
+
+          <div class="mt-6 space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
+            <div class="flex items-center justify-between">
+              <span id="swLabel" class="text-sm font-medium">Erinnerungen aktiv</span>
+              <button id="sw" role="switch" aria-checked="true" aria-labelledby="swLabel" class="switch relative h-7 w-12 rounded-full border border-[var(--border)] bg-[var(--surface)]">
+                <span class="knob absolute left-1 top-1 h-[18px] w-[18px] rounded-full bg-[var(--muted)]"></span>
+              </button>
+            </div>
+            <div>
+              <div class="mb-1.5 flex justify-between text-sm"><label for="rng" class="font-medium">Fortschritt Maßnahmen</label><output id="rngOut" class="font-mono text-[var(--muted)]">68 %</output></div>
+              <input id="rng" type="range" min="0" max="100" value="68" class="w-full" />
+            </div>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" checked class="h-4 w-4" /> Datenschutz-Einwilligung erfasst</label>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center gap-2">
+            <button class="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-semibold text-[var(--on)] hover:opacity-90">Gespräch planen</button>
+            <button class="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-sm font-medium hover:border-[var(--accent)]">Bericht</button>
+            <div class="ml-auto flex -space-x-2" aria-label="3 Beteiligte">
+              <span class="grid h-8 w-8 place-items-center rounded-full border-2 border-[var(--surface)] bg-[var(--accent)] text-[11px] font-bold text-[var(--on)]">RB</span>
+              <span class="grid h-8 w-8 place-items-center rounded-full border-2 border-[var(--surface)] bg-[var(--alt)] text-[11px] font-bold text-[var(--bg)]">AK</span>
+              <span class="grid h-8 w-8 place-items-center rounded-full border-2 border-[var(--surface)] bg-[var(--text)] text-[11px] font-bold text-[var(--bg)]">+5</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Spectrum -->
+  <section class="mx-auto max-w-[1400px] px-5 md:px-8" aria-labelledby="specTitle">
+    <div class="mb-4 flex items-end justify-between gap-4">
+      <h2 id="specTitle" class="font-display text-2xl font-semibold italic">The spectrum</h2>
+      <p class="text-sm text-[var(--muted)]">Hover to peek · click to wear</p>
+    </div>
+    <div id="spectrum" class="flex h-44 overflow-hidden rounded-3xl border border-[var(--border)] md:h-56"></div>
+  </section>
+
+  <!-- Grids -->
+  <section id="lightSec" class="mx-auto max-w-[1400px] px-5 pt-20 md:px-8" aria-labelledby="lightTitle">
+    <div class="mb-8 flex items-baseline gap-4 border-b border-[var(--border)] pb-4">
+      <span class="font-display text-6xl font-bold italic text-[var(--accent)]" aria-hidden="true">10</span>
+      <div>
+        <h2 id="lightTitle" class="font-display text-3xl font-semibold">Light rooms</h2>
+        <p class="text-sm text-[var(--muted)]">Paper, linen, snow and clay — for daylight work.</p>
+      </div>
+    </div>
+    <div id="lightGrid" class="grid gap-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"></div>
+  </section>
+
+  <section id="darkSec" class="mx-auto max-w-[1400px] px-5 pt-20 md:px-8" aria-labelledby="darkTitle">
+    <div class="mb-8 flex items-baseline gap-4 border-b border-[var(--border)] pb-4">
+      <span class="font-display text-6xl font-bold italic text-[var(--accent)]" aria-hidden="true">10</span>
+      <div>
+        <h2 id="darkTitle" class="font-display text-3xl font-semibold">Dark rooms</h2>
+        <p class="text-sm text-[var(--muted)]">Velvet, ember, ocean and neon — for late nights.</p>
+      </div>
+    </div>
+    <div id="darkGrid" class="grid gap-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"></div>
+  </section>
+
+  <!-- Contrast lab -->
+  <section class="mx-auto max-w-[1400px] px-5 pb-10 pt-24 md:px-8" aria-labelledby="labTitle">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h2 id="labTitle" class="font-display text-3xl font-semibold italic">Contrast lab</h2>
+        <p class="mt-1 text-sm text-[var(--muted)]">WCAG 2.x ratios, computed live. AA ≥ 4.5 · AAA ≥ 7. Click a column to sort.</p>
+      </div>
+    </div>
+    <div class="overflow-x-auto rounded-2xl border border-[var(--border)]">
+      <table class="w-full min-w-[760px] text-left text-sm">
+        <thead class="bg-[var(--surface)] text-xs uppercase tracking-wider text-[var(--muted)]">
+          <tr>
+            <th scope="col" class="px-4 py-3">Theme</th>
+            <th scope="col" class="px-4 py-3"><button data-sort="text" class="uppercase tracking-wider hover:text-[var(--text)]">Text / bg</button></th>
+            <th scope="col" class="px-4 py-3"><button data-sort="muted" class="uppercase tracking-wider hover:text-[var(--text)]">Muted / surface</button></th>
+            <th scope="col" class="px-4 py-3"><button data-sort="accBg" class="uppercase tracking-wider hover:text-[var(--text)]">Accent / bg</button></th>
+            <th scope="col" class="px-4 py-3"><button data-sort="accSf" class="uppercase tracking-wider hover:text-[var(--text)]">Accent / surface</button></th>
+            <th scope="col" class="px-4 py-3"><button data-sort="on" class="uppercase tracking-wider hover:text-[var(--text)]">On-accent</button></th>
+            <th scope="col" class="px-4 py-3">Grade</th>
+          </tr>
+        </thead>
+        <tbody id="labBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="mx-auto max-w-[1400px] px-5 pb-14 pt-6 text-sm text-[var(--muted)] md:px-8">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-6">
+      <p>Palette Atelier · built for <span class="font-semibold text-[var(--text)]">GIB21</span></p>
+      <p class="font-mono text-xs">← → cycle · R shuffle · E export · click any hex to copy</p>
+    </div>
+  </footer>
+</main>
+
+<!-- Export dialog -->
+<dialog id="exportDlg" class="m-auto w-[min(860px,94vw)] rounded-3xl border border-[var(--border)] bg-[var(--bg)] p-0 text-[var(--text)]" aria-labelledby="dlgTitle">
+  <div class="flex flex-wrap items-center gap-3 border-b border-[var(--border)] px-6 py-4">
+    <h2 id="dlgTitle" class="font-display mr-auto text-xl font-semibold italic">Export all 20 themes</h2>
+    <div role="tablist" aria-label="Format" class="flex rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 text-xs" id="fmtTabs">
+      <button role="tab" data-fmt="ts" aria-selected="true" class="rounded-full px-3 py-1.5 font-medium">themes.ts</button>
+      <button role="tab" data-fmt="css" aria-selected="false" class="rounded-full px-3 py-1.5 font-medium">themes.css</button>
+    </div>
+    <button id="closeDlg" class="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm hover:bg-[var(--surface)]" aria-label="Close">✕</button>
+  </div>
+  <pre id="code" class="max-h-[60vh] overflow-auto bg-[var(--surface)] p-6 font-mono text-[12px] leading-relaxed" tabindex="0"></pre>
+  <div class="flex items-center justify-end gap-3 px-6 py-4">
+    <span class="mr-auto text-xs text-[var(--muted)]">Drop-in for your <code class="font-mono">useTheme</code> hook + matching CSS.</span>
+    <button id="copyCode" class="rounded-full bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-[var(--on)] hover:opacity-90">Copy</button>
+  </div>
+</dialog>
+
+<!-- Toast -->
+<div id="toast" role="status" aria-live="polite" class="pointer-events-none fixed bottom-6 left-1/2 z-[70] -translate-x-1/2 translate-y-6 rounded-full bg-[var(--text)] px-5 py-2.5 text-sm font-medium text-[var(--bg)] opacity-0 shadow-xl transition-all duration-300"></div>
+
+<script>
+const THEMES = [
+  // ── Light ──
+  { id:'ghibli', name:'Ghibli', cat:'Light', mood:'Sunlit meadow, hand-painted warmth and forest greens.',
+    bg:'#f7f4ee', surface:'#ece5d6', border:'#d9cfba', text:'#2b2a26', muted:'#5f5a4e', accent:'#9a4517', on:'#ffffff', alt:'#3d6a58',
+    swatch:['#f7f4ee','#3d6a58','#9a4517'] },
+  { id:'minimalist', name:'Minimal', cat:'Light', mood:'Quiet slate, crisp ink, nothing extra.',
+    bg:'#f8fafc', surface:'#eef2f6', border:'#dbe2ea', text:'#0f172a', muted:'#475569', accent:'#1d4ed8', on:'#ffffff', alt:'#64748b',
+    swatch:['#f8fafc','#0f172a','#1d4ed8'] },
+  { id:'light-snow', name:'Snow Minimal', cat:'Light', mood:'Pure white field with cool steel edges.',
+    bg:'#ffffff', surface:'#e2e8f0', border:'#cbd5e1', text:'#0f172a', muted:'#475569', accent:'#1d4ed8', on:'#ffffff', alt:'#94a3b8' },
+  { id:'light-sand', name:'Warm Sand', cat:'Light', mood:'Dune-coloured paper and burnt amber.',
+    bg:'#fcfbf9', surface:'#e7dfd0', border:'#d6cbb6', text:'#292524', muted:'#57534e', accent:'#92400e', on:'#ffffff', alt:'#a8a29e' },
+  { id:'light-sage', name:'Sage Mist', cat:'Light', mood:'Herb garden at dawn — calm, natural, grounded.',
+    bg:'#f6f8f5', surface:'#dfe7dc', border:'#c6d3c1', text:'#1c2a1a', muted:'#4b5a47', accent:'#3f6212', on:'#ffffff', alt:'#84a17a' },
+  { id:'light-rose', name:'Rose Quartz', cat:'Light', mood:'Soft blush stone with a deep rose heart.',
+    bg:'#fdf8f8', surface:'#f3e1e3', border:'#e6c5ca', text:'#3b1820', muted:'#7a4a54', accent:'#be123c', on:'#ffffff', alt:'#e89aab' },
+  { id:'light-glacier', name:'Arctic Glacier', cat:'Light', mood:'Meltwater blue over frosted ice.',
+    bg:'#f3f9fb', surface:'#dcedf2', border:'#bcdbe4', text:'#0c2a33', muted:'#3f5f69', accent:'#155e75', on:'#ffffff', alt:'#5fb3c7' },
+  { id:'light-lavender', name:'Lavender Paper', cat:'Light', mood:'Pressed lilac stationery, violet ink.',
+    bg:'#f8f6fc', surface:'#e9e3f5', border:'#d4c9ea', text:'#241b38', muted:'#5b5072', accent:'#6d28d9', on:'#ffffff', alt:'#a78bda' },
+  { id:'light-citrus', name:'Citrus Linen', cat:'Light', mood:'Lemon-washed linen with olive-gold thread.',
+    bg:'#fdfcf3', surface:'#f1eecf', border:'#e0dba8', text:'#2a2810', muted:'#5e5a32', accent:'#854d0e', on:'#ffffff', alt:'#c9b43c' },
+  { id:'light-press', name:'Press Ink', cat:'Light', mood:'Newsprint, black type and a single red stamp.',
+    bg:'#f4f1ea', surface:'#e6e1d6', border:'#cfc8b9', text:'#111111', muted:'#555049', accent:'#c1121f', on:'#ffffff', alt:'#111111' },
+  // ── Dark ──
+  { id:'dark-obsidian', name:'Obsidian Noir', cat:'Dark', mood:'Volcanic glass with an emerald signal.',
+    bg:'#09090b', surface:'#27272a', border:'#3f3f46', text:'#fafafa', muted:'#a1a1aa', accent:'#22c55e', on:'#052e16', alt:'#71717a' },
+  { id:'dark-midnight', name:'Midnight Cobalt', cat:'Dark', mood:'City skyline at 2 a.m., cobalt glow.',
+    bg:'#0b0f19', surface:'#1e293b', border:'#334155', text:'#f1f5f9', muted:'#94a3b8', accent:'#60a5fa', on:'#0b1a33', alt:'#a78bfa' },
+  { id:'dark-plum', name:'Plum Velvet', cat:'Dark', mood:'Deep violet curtains, orchid highlights.',
+    bg:'#120c18', surface:'#2a1f35', border:'#3d2e4d', text:'#f5effa', muted:'#b3a3c4', accent:'#c084fc', on:'#1e0b33', alt:'#f0abfc' },
+  { id:'dark-ember', name:'Ember Slate', cat:'Dark', mood:'Warm charcoal with a glowing hearth.',
+    bg:'#141110', surface:'#2a2421', border:'#3d3430', text:'#faf5f2', muted:'#b5a8a0', accent:'#fb923c', on:'#2a1203', alt:'#fcd34d' },
+  { id:'dark-ocean', name:'Deep Ocean', cat:'Dark', mood:'Bioluminescent teal in the abyss.',
+    bg:'#061417', surface:'#0f2a2f', border:'#1c4048', text:'#e6fbfb', muted:'#8fb8bd', accent:'#2dd4bf', on:'#042f2e', alt:'#38bdf8' },
+  { id:'dark-crimson', name:'Crimson Night', cat:'Dark', mood:'Velvet theatre, rose-coloured spotlight.',
+    bg:'#140a0c', surface:'#2b1418', border:'#45222a', text:'#fdf0f2', muted:'#c4a1a8', accent:'#fb7185', on:'#3b0712', alt:'#fda4af' },
+  { id:'dark-forest', name:'Forest Canopy', cat:'Dark', mood:'Moss underfoot, fireflies overhead.',
+    bg:'#0b120d', surface:'#18251b', border:'#27392b', text:'#ecf5ee', muted:'#9db5a3', accent:'#a3e635', on:'#1a2e05', alt:'#4ade80' },
+  { id:'dark-synth', name:'Synthwave', cat:'Dark', mood:'Retro grid horizon, neon pink and cyan.',
+    bg:'#0d0221', surface:'#1f0b45', border:'#34166b', text:'#fdf4ff', muted:'#c0a8e0', accent:'#f472b6', on:'#2a0418', alt:'#22d3ee' },
+  { id:'dark-brass', name:'Brass Lamp', cat:'Dark', mood:'Library at night under a golden lamp.',
+    bg:'#16120e', surface:'#2b231b', border:'#42362a', text:'#f8f1e7', muted:'#bfae98', accent:'#facc15', on:'#2b2003', alt:'#d6a77a' },
+  { id:'dark-nord', name:'Nordic Frost', cat:'Dark', mood:'Polar dusk — slate, frost and aurora.',
+    bg:'#242933', surface:'#2e3440', border:'#3b4252', text:'#eceff4', muted:'#a3adbf', accent:'#88c0d0', on:'#1b2a33', alt:'#b48ead' },
+];
+
+/* ---------- contrast ---------- */
+const lum = h => {
+  const c = [1,3,5].map(i => parseInt(h.slice(i,i+2),16)/255)
+    .map(v => v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4));
+  return .2126*c[0] + .7152*c[1] + .0722*c[2];
+};
+const ratio = (a,b) => { const x = lum(a), y = lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); };
+const grade = r => r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'AA Large' : 'Fail';
+THEMES.forEach(t => {
+  t.r = {
+    text: ratio(t.text, t.bg), muted: ratio(t.muted, t.surface),
+    accBg: ratio(t.accent, t.bg), accSf: ratio(t.accent, t.surface), on: ratio(t.on, t.accent),
+  };
+  t.minAcc = Math.min(t.r.accBg, t.r.accSf);
+});
+
+/* ---------- state ---------- */
+const state = { active: 'minimalist', filter: 'all', sort: { key: null, dir: -1 } };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const byId = id => THEMES.find(t => t.id === id);
+const visible = () => THEMES.filter(t => state.filter === 'all' || t.cat === state.filter);
+const vars = t => `--bg:${t.bg};--surface:${t.surface};--border:${t.border};--text:${t.text};--muted:${t.muted};--accent:${t.accent};--on:${t.on};--alt:${t.alt};`;
+const TOKENS = ['bg','surface','border','text','muted','accent','on','alt'];
+
+/* ---------- rendering ---------- */
+function seeded(i) { let s = i * 9301 + 49297; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+const STATS = ['2.481','18,4k','€48k','93 %','1.207','7,2k','312','64 %','€12k','4.096','8,8k','1.552','€71k','27 %','603','€9,4k','3.330','88 %','14,1k','€33k'];
+
+function spark(i) {
+  const rnd = seeded(i + 3), pts = Array.from({length: 9}, (_, k) => [k * 12.5, 6 + rnd() * 22]);
+  const d = pts.map((p, k) => (k ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return `<svg viewBox="0 0 100 34" class="mt-2 h-9 w-full" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${d} L100 34 L0 34 Z" fill="var(--alt)" opacity=".22"/>
+    <path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+function badge(label, r, extra = '') {
+  const g = grade(r);
+  return `<span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-1 text-xs ${extra}">
+    <span class="text-[var(--muted)]">${label}</span><span class="font-mono font-semibold">${r.toFixed(1)}:1</span>
+    <span class="rounded-full bg-[var(--accent)] px-1.5 py-px text-[10px] font-bold text-[var(--on)]">${g}</span></span>`;
+}
+
+function chip(t, k) {
+  return `<button data-copy="${t[k]}" class="group/chip flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--bg)] py-1 pl-1 pr-3 text-xs hover:border-[var(--accent)]" aria-label="Copy ${k} ${t[k]}">
+    <span class="h-5 w-5 rounded-full border border-black/10" style="background:${t[k]}"></span>
+    <span class="text-[var(--muted)]">${k}</span><span class="font-mono">${t[k]}</span></button>`;
+}
+
+function card(t, i) {
+  const rnd = seeded(i);
+  return `<article class="card relative overflow-hidden rounded-[22px] border border-[var(--border)] bg-[var(--bg)] text-[var(--text)]" data-id="${t.id}" style="${vars(t)}">
+    <button data-apply="${t.id}" class="block w-full p-3.5 text-left" aria-label="Wear ${t.name} theme">
+      <div class="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)]">
+        <div class="flex items-center gap-1.5 border-b border-[var(--border)] px-3 py-2">
+          <span class="h-2.5 w-2.5 rounded-full bg-[var(--accent)]"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-[var(--alt)]"></span>
+          <span class="h-2.5 w-2.5 rounded-full bg-[var(--muted)] opacity-50"></span>
+          <span class="ml-auto truncate font-mono text-[10px] text-[var(--muted)]">${t.id}</span>
+        </div>
+        <div class="grid grid-cols-[30px_1fr]">
+          <div class="space-y-2 border-r border-[var(--border)] p-2 pt-3">
+            <span class="block h-1.5 rounded-full bg-[var(--accent)]"></span>
+            <span class="block h-1.5 rounded-full bg-[var(--muted)] opacity-40"></span>
+            <span class="block h-1.5 rounded-full bg-[var(--muted)] opacity-40"></span>
+            <span class="block h-1.5 w-3/4 rounded-full bg-[var(--muted)] opacity-40"></span>
+          </div>
+          <div class="min-w-0 p-3">
+            <div class="text-[10px] font-semibold uppercase tracking-[.16em] text-[var(--muted)]">Aktive Fälle</div>
+            <div class="mt-0.5 flex items-end justify-between gap-2">
+              <span class="font-display text-2xl font-semibold leading-none">${STATS[i]}</span>
+              <span class="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold text-[var(--on)]">+${(4 + rnd()*20).toFixed(0)}%</span>
+            </div>
+            ${spark(i)}
+            <div class="mt-2.5 flex gap-1.5">
+              <span class="rounded-lg bg-[var(--accent)] px-2.5 py-1 text-[11px] font-semibold text-[var(--on)]">Öffnen</span>
+              <span class="rounded-lg border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 text-[11px]">Teilen</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </button>
+    <div class="px-4 pb-4">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-display truncate text-xl font-semibold italic">${t.name}</h3>
+        <span class="wearing hidden rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[var(--on)]">Wearing</span>
+      </div>
+      <p class="mt-1 line-clamp-2 min-h-[2.5rem] text-xs text-[var(--muted)]">${t.mood}</p>
+      <div class="mt-3 flex flex-wrap gap-1.5">
+        ${['bg','surface','accent','alt','text'].map(k => `<button data-copy="${t[k]}" title="${k} ${t[k]}" aria-label="Copy ${t.name} ${k} ${t[k]}" class="h-6 w-6 rounded-full border border-[var(--border)] transition-transform hover:scale-125" style="background:${t[k]}"></button>`).join('')}
+      </div>
+      <div class="mt-3 flex items-center gap-3 border-t border-[var(--border)] pt-3 font-mono text-[11px] text-[var(--muted)]">
+        <span>Aa <b class="text-[var(--text)]">${t.r.text.toFixed(1)}</b></span>
+        <span>Accent <b class="text-[var(--accent)]">${t.minAcc.toFixed(1)}</b></span>
+        <span class="ml-auto rounded border border-[var(--border)] px-1.5 text-[var(--text)]">${grade(t.minAcc)}</span>
+      </div>
+    </div>
+  </article>`;
+}
+
+function renderGrids() {
+  $('#lightGrid').innerHTML = THEMES.filter(t => t.cat === 'Light').map(t => card(t, THEMES.indexOf(t))).join('');
+  $('#darkGrid').innerHTML  = THEMES.filter(t => t.cat === 'Dark').map(t => card(t, THEMES.indexOf(t))).join('');
+}
+
+function renderSpectrum() {
+  $('#spectrum').innerHTML = visible().map(t => `
+    <button class="sliver relative min-w-0" data-apply="${t.id}" data-sid="${t.id}" style="background:${t.bg}" aria-label="Wear ${t.name}">
+      <span class="absolute inset-x-0 bottom-0 h-[38%]" style="background:${t.surface}"></span>
+      <span class="absolute inset-x-0 bottom-[38%] h-1" style="background:${t.accent}"></span>
+      <span class="absolute left-1/2 top-4 h-3 w-3 -translate-x-1/2 rounded-full" style="background:${t.accent}"></span>
+      <span class="lbl font-display absolute bottom-4 left-1/2 -translate-x-1/2 whitespace-nowrap text-base font-semibold italic" style="color:${t.text}">${t.name}</span>
+    </button>`).join('');
+}
+
+function renderLab() {
+  let rows = visible();
+  const { key, dir } = state.sort;
+  if (key) rows = [...rows].sort((a, b) => (a.r[key] - b.r[key]) * dir);
+  const cell = r => `<td class="px-4 py-3 font-mono"><span class="font-semibold">${r.toFixed(2)}</span> <span class="text-[var(--muted)]">${grade(r)}</span></td>`;
+  $('#labBody').innerHTML = rows.map(t => `
+    <tr class="border-t border-[var(--border)] ${t.id === state.active ? 'bg-[var(--surface)]' : ''}">
+      <td class="px-4 py-3">
+        <button data-apply="${t.id}" class="flex items-center gap-3 text-left hover:underline">
+          <span class="grid h-9 w-14 place-items-center rounded-lg border border-[var(--border)] font-display text-base font-semibold italic" style="background:${t.bg};color:${t.text}">
+            A<span style="color:${t.accent}">a</span></span>
+          <span><span class="block font-medium">${t.name}</span><span class="text-xs text-[var(--muted)]">${t.cat}</span></span>
+        </button>
+      </td>
+      ${cell(t.r.text)}${cell(t.r.muted)}${cell(t.r.accBg)}${cell(t.r.accSf)}${cell(t.r.on)}
+      <td class="px-4 py-3"><span class="rounded-full bg-[var(--accent)] px-2.5 py-1 text-xs font-bold text-[var(--on)]">${grade(t.minAcc)}</span></td>
+    </tr>`).join('');
+  document.querySelectorAll('[data-sort]').forEach(b => {
+    const on = b.dataset.sort === key;
+    b.textContent = b.textContent.replace(/ [↑↓]$/, '') + (on ? (dir < 0 ? ' ↓' : ' ↑') : '');
+    b.closest('th').setAttribute('aria-sort', on ? (dir < 0 ? 'descending' : 'ascending') : 'none');
+  });
+}
+
+function renderBars() {
+  const rnd = seeded(THEMES.findIndex(t => t.id === state.active) + 11);
+  $('#bars').innerHTML = Array.from({length: 7}, (_, k) => {
+    const h = 25 + rnd() * 75;
+    return `<span class="bar flex-1 rounded-t-lg" style="height:${h}%;background:var(${k % 3 === 1 ? '--alt' : '--accent'});animation-delay:${k * 45}ms"></span>`;
+  }).join('');
+}
+
+function renderHero() {
+  const t = byId(state.active), idx = THEMES.indexOf(t) + 1;
+  $('#heroName').textContent = t.name;
+  $('#heroMood').textContent = t.mood;
+  $('#eyebrow').textContent = `Now wearing · ${t.cat} · ${String(idx).padStart(2,'0')} / 20`;
+  $('#bigNum').textContent = String(idx).padStart(2,'0');
+  $('#heroBadges').innerHTML = badge('Text', t.r.text) + badge('Accent', t.r.accBg) + badge('Accent on surface', t.r.accSf) + badge('Muted', t.r.muted);
+  $('#heroChips').innerHTML = TOKENS.map(k => chip(t, k)).join('');
+  renderBars();
+}
+
+function syncActive() {
+  document.querySelectorAll('.card').forEach(c => {
+    const on = c.dataset.id === state.active;
+    c.dataset.active = on;
+    c.querySelector('.wearing').classList.toggle('hidden', !on);
+  });
+  document.querySelectorAll('.sliver').forEach(s => s.dataset.active = s.dataset.sid === state.active);
+}
+
+function syncFilter() {
+  document.querySelectorAll('[data-filter]').forEach(b => {
+    const on = b.dataset.filter === state.filter;
+    b.setAttribute('aria-pressed', on);
+    b.className = 'rounded-full px-3.5 py-1.5 font-medium ' + (on ? 'bg-[var(--accent)] text-[var(--on)]' : 'hover:bg-[var(--bg)]');
+  });
+  $('#lightSec').hidden = state.filter === 'Dark';
+  $('#darkSec').hidden = state.filter === 'Light';
+  renderSpectrum(); renderLab(); syncActive();
+}
+
+/* ---------- apply theme ---------- */
+function setVars(t) {
+  const root = document.documentElement;
+  TOKENS.forEach(k => root.style.setProperty('--' + k, t[k]));
+  root.style.setProperty('--page-accent', t.accent);
+  root.style.colorScheme = t.cat === 'Dark' ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = t.bg;
+}
+
+function applyTheme(id, evt) {
+  if (!byId(id)) return;
+  const commit = () => { state.active = id; setVars(byId(id)); renderHero(); renderLab(); syncActive(); };
+  if (reduce) return commit();
+  if (document.startViewTransition) {
+    const x = evt && evt.clientX ? evt.clientX : innerWidth / 2;
+    const y = evt && evt.clientY ? evt.clientY : innerHeight / 3;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const vt = document.startViewTransition(commit);
+    vt.ready.then(() => document.documentElement.animate(
+      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' }
+    )).catch(() => {});
+  } else {
+    document.documentElement.classList.add('animating');
+    commit();
+    setTimeout(() => document.documentElement.classList.remove('animating'), 550);
+  }
+}
+
+function step(d) {
+  const list = visible(), i = list.findIndex(t => t.id === state.active);
+  const next = list[(i + d + list.length) % list.length] || list[0];
+  applyTheme(next.id);
+}
+function shuffle() {
+  const list = visible().filter(t => t.id !== state.active);
+  applyTheme(list[Math.floor(Math.random() * list.length)].id);
+}
+
+/* ---------- copy + toast ---------- */
+let toastTimer;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.remove('opacity-0', 'translate-y-6');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('opacity-0', 'translate-y-6'), 1800);
+}
+async function copy(text, label) {
+  try { await navigator.clipboard.writeText(text); toast(`Copied ${label}`); }
+  catch {
+    const ta = Object.assign(document.createElement('textarea'), { value: text });
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    ta.remove();
+    toast(ok ? `Copied ${label}` : 'Clipboard blocked — select the text manually');
+  }
+}
+
+/* ---------- export ---------- */
+let fmt = 'ts';
+function exportCode() {
+  if (fmt === 'css') {
+    return THEMES.map(t => `[data-theme="${t.id}"] {\n` +
+      TOKENS.map(k => `  --${k === 'on' ? 'on-accent' : k}: ${t[k]};`).join('\n') +
+      `\n  color-scheme: ${t.cat.toLowerCase()};\n}`).join('\n\n');
+  }
+  const key = id => id.includes('-') ? `'${id}'` : id;
+  const pad = Math.max(...THEMES.map(t => key(t.id).length));
+  const row = t => { const s = t.swatch || [t.bg, t.surface, t.accent];
+    return `  ${(key(t.id) + ':').padEnd(pad + 1)} { name: '${t.name}', category: '${t.cat}', swatch: ['${s[0]}', '${s[1]}', '${s[2]}'] },`; };
+  return `export type ThemeName =\n${THEMES.map(t => `  | '${t.id}'`).join('\n')};\n\n` +
+    `export interface ThemeInfo {\n  name: string;\n  category: 'Dark' | 'Light';\n  /** [background, surface, accent] */\n  swatch: [string, string, string];\n}\n\n` +
+    `export const THEMES: Record<ThemeName, ThemeInfo> = {\n  // ── Light ──\n` +
+    THEMES.filter(t => t.cat === 'Light').map(row).join('\n') +
+    `\n\n  // ── Dark ──\n` + THEMES.filter(t => t.cat === 'Dark').map(row).join('\n') + `\n};\n`;
+}
+function renderExport() {
+  $('#code').textContent = exportCode();
+  document.querySelectorAll('[data-fmt]').forEach(b => {
+    const on = b.dataset.fmt === fmt;
+    b.setAttribute('aria-selected', on);
+    b.className = 'rounded-full px-3 py-1.5 font-medium ' + (on ? 'bg-[var(--accent)] text-[var(--on)]' : '');
+  });
+}
+function openExport() { renderExport(); $('#exportDlg').showModal(); }
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-copy]');
+  if (c) { e.stopPropagation(); return copy(c.dataset.copy, c.dataset.copy); }
+  const a = e.target.closest('[data-apply]');
+  if (a) return applyTheme(a.dataset.apply, e);
+  const f = e.target.closest('[data-filter]');
+  if (f) { state.filter = f.dataset.filter; return syncFilter(); }
+  const s = e.target.closest('[data-sort]');
+  if (s) {
+    const k = s.dataset.sort;
+    state.sort = { key: k, dir: state.sort.key === k ? -state.sort.dir : -1 };
+    return renderLab();
+  }
+  const fm = e.target.closest('[data-fmt]');
+  if (fm) { fmt = fm.dataset.fmt; return renderExport(); }
+});
+
+$('#prev').onclick = () => step(-1);
+$('#next').onclick = () => step(1);
+$('#shuffle').onclick = shuffle;
+$('#exportBtn').onclick = openExport;
+$('#closeDlg').onclick = () => $('#exportDlg').close();
+$('#copyCode').onclick = () => copy(exportCode(), fmt === 'ts' ? 'themes.ts' : 'themes.css');
+$('#exportDlg').addEventListener('click', e => { if (e.target.id === 'exportDlg') e.target.close(); });
+
+$('#sw').onclick = e => { const b = e.currentTarget; b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true'); };
+$('#rng').oninput = e => $('#rngOut').textContent = e.target.value + ' %';
+const tabs = [...document.querySelectorAll('#tabs [role=tab]')];
+function paintTabs() { tabs.forEach(t => t.className = 'rounded-full px-2.5 py-1 ' + (t.getAttribute('aria-selected') === 'true' ? 'bg-[var(--accent)] text-[var(--on)] font-semibold' : 'text-[var(--muted)]')); }
+tabs.forEach(t => t.onclick = () => { tabs.forEach(x => x.setAttribute('aria-selected', x === t)); paintTabs(); renderBars(); });
+
+document.addEventListener('keydown', e => {
+  if ($('#exportDlg').open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  else if (e.key.toLowerCase() === 'r') shuffle();
+  else if (e.key.toLowerCase() === 'e') openExport();
+});
+
+/* ---------- init ---------- */
+renderGrids();
+setVars(byId(state.active));
+renderHero();
+paintTabs();
+syncFilter();
+</script>
+</body>
+</html>

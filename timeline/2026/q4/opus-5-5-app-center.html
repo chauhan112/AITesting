@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>App Atelier</title>
+<meta name="theme-color" content="#f7f4ee" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style>
+  :root {
+    --bg:#f7f4ee; --surface:#ece5d6; --border:#d9cfba; --text:#2b2a26;
+    --muted:#5f5a4e; --accent:#9a4517; --on:#ffffff; --alt:#3d6a58;
+  }
+  html, body { background: var(--bg); color: var(--text); }
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .f-display { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+  .f-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .outline-faint { color: transparent; -webkit-text-stroke: 1px var(--border); }
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--accent); color: var(--on); }
+
+  .tile { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s, border-color .2s; }
+  .tile:hover { transform: translateY(-4px); box-shadow: 0 24px 50px -28px rgba(0,0,0,.45); border-color: var(--accent); }
+  .tile:hover .glyph svg { transform: rotate(-6deg) scale(1.06); }
+  .glyph svg { transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+
+  .star[aria-pressed="true"] { color: var(--accent); }
+  .star[aria-pressed="true"] svg { fill: currentColor; }
+  .star.pop svg { animation: pop .4s cubic-bezier(.2,.8,.2,1); }
+  @keyframes pop { 40% { transform: scale(1.5) rotate(-12deg); } }
+
+  .rise { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+  .marquee { animation: marquee 40s linear infinite; }
+  @keyframes marquee { to { transform: translateX(-50%); } }
+
+  .launch { animation: launch .7s cubic-bezier(.2,.8,.2,1) forwards; }
+  @keyframes launch { 0% { clip-path: circle(0 at var(--x) var(--y)); } 100% { clip-path: circle(150% at var(--x) var(--y)); } }
+
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  html.fading, html.fading * { transition: background-color .45s, color .45s, border-color .45s !important; }
+
+  dialog::backdrop { background: rgb(0 0 0 / .5); backdrop-filter: blur(4px); }
+  dialog[open] { animation: rise .25s cubic-bezier(.2,.8,.2,1); }
+
+  .noscroll::-webkit-scrollbar { display: none; } .noscroll { scrollbar-width: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .tile:hover { transform: none; }
+  }
+</style>
+</head>
+<body class="min-h-screen antialiased">
+<div class="grain pointer-events-none fixed inset-0 z-[80] opacity-[.05]" aria-hidden="true"></div>
+<div id="bgWord" class="f-display outline-faint pointer-events-none fixed -bottom-20 -left-6 z-0 select-none text-[30vw] font-black italic leading-none lg:text-[20vw]" aria-hidden="true">apps</div>
+
+<div class="relative z-10 mx-auto max-w-[1440px] px-4 pb-16 md:px-8">
+
+  <!-- Top bar -->
+  <header class="sticky top-0 z-40 -mx-4 flex flex-wrap items-center gap-3 border-b border-transparent bg-[var(--bg)]/85 px-4 py-4 backdrop-blur-md md:-mx-8 md:px-8" id="topbar">
+    <a href="#top" class="mr-auto flex items-center gap-3" aria-label="App Atelier home">
+      <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="2" y="2" width="16" height="16" rx="5" fill="var(--text)"/>
+        <circle cx="30" cy="10" r="8" fill="var(--accent)"/>
+        <path d="M2 38 L18 38 L18 22 Z" fill="var(--alt)"/>
+        <rect x="22" y="22" width="16" height="16" rx="8" fill="none" stroke="var(--text)" stroke-width="2.5"/>
+      </svg>
+      <span class="leading-tight">
+        <span class="f-display block text-lg font-semibold italic">App Atelier</span>
+        <span class="f-mono block text-[10px] uppercase tracking-[.25em] text-[var(--muted)]">GIB21 · Launchpad</span>
+      </span>
+    </a>
+
+    <div class="order-last w-full sm:order-none sm:w-auto">
+      <label for="search" class="sr-only">Search apps</label>
+      <div class="relative">
+        <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--muted)]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search apps…" autocomplete="off"
+          class="w-full rounded-full border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-10 pr-12 text-sm outline-none placeholder:text-[var(--muted)] focus:border-[var(--accent)] sm:w-72" />
+        <kbd class="f-mono pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded border border-[var(--border)] px-1.5 text-[11px] text-[var(--muted)]">/</kbd>
+      </div>
+    </div>
+
+    <div class="relative">
+      <button id="themeBtn" aria-haspopup="true" aria-expanded="false" aria-controls="themePanel"
+        class="flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-1.5 pr-4 text-sm font-medium hover:border-[var(--accent)]">
+        <span class="flex h-7 w-7 overflow-hidden rounded-full border border-[var(--border)]" aria-hidden="true">
+          <span class="w-1/3 bg-[var(--bg)]"></span><span class="w-1/3 bg-[var(--alt)]"></span><span class="w-1/3 bg-[var(--accent)]"></span>
+        </span>
+        <span id="themeName">Ghibli</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div id="themePanel" hidden class="rise absolute right-0 top-[calc(100%+10px)] z-50 w-[min(560px,92vw)] rounded-3xl border border-[var(--border)] bg-[var(--bg)] p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,.5)]">
+        <div class="mb-4 flex items-center justify-between">
+          <p class="f-display text-xl font-semibold italic">Choose a mood</p>
+          <button id="shuffleBtn" class="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium hover:bg-[var(--surface)]">⤨ Shuffle</button>
+        </div>
+        <p class="f-mono mb-2 text-[10px] uppercase tracking-[.25em] text-[var(--muted)]">Light</p>
+        <div id="lightThemes" class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5"></div>
+        <p class="f-mono mb-2 text-[10px] uppercase tracking-[.25em] text-[var(--muted)]">Dark</p>
+        <div id="darkThemes" class="grid grid-cols-2 gap-2 sm:grid-cols-5"></div>
+        <p class="mt-4 text-xs text-[var(--muted)]">Tip: <kbd class="f-mono rounded border border-[var(--border)] px-1">[</kbd> <kbd class="f-mono rounded border border-[var(--border)] px-1">]</kbd> cycle themes anywhere.</p>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="grid gap-8 pb-10 pt-8 lg:grid-cols-[1fr_auto] lg:items-end">
+      <div>
+        <p id="greeting" class="f-mono mb-3 text-xs uppercase tracking-[.25em] text-[var(--accent)]"></p>
+        <h1 class="f-display text-[clamp(3.4rem,10vw,8.5rem)] font-semibold italic leading-[.85] tracking-tight">
+          Your <span class="relative inline-block">tools<svg class="absolute -bottom-2 left-0 h-4 w-full" viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M2 10 Q50 2 100 9 T198 7" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/></svg></span>,<br/>
+          <span class="text-[var(--muted)]">one canvas.</span>
+        </h1>
+      </div>
+      <dl class="grid grid-cols-3 gap-3 lg:w-[420px]">
+        <div class="rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <dt class="f-mono text-[10px] uppercase tracking-[.2em] text-[var(--muted)]">Apps</dt>
+          <dd id="statAll" class="f-display mt-1 text-4xl font-semibold">0</dd>
+        </div>
+        <div class="rounded-3xl bg-[var(--accent)] p-4 text-[var(--on)]">
+          <dt class="f-mono text-[10px] uppercase tracking-[.2em] opacity-85">Favs</dt>
+          <dd id="statFav" class="f-display mt-1 text-4xl font-semibold">0</dd>
+        </div>
+        <div class="rounded-3xl border border-[var(--border)] p-4">
+          <dt class="f-mono text-[10px] uppercase tracking-[.2em] text-[var(--muted)]">Recent</dt>
+          <dd id="statRecent" class="f-display mt-1 text-4xl font-semibold">0</dd>
+        </div>
+      </dl>
+    </section>
+
+    <!-- Search results -->
+    <section id="resultsSec" hidden aria-labelledby="resultsTitle" class="pb-6">
+      <div class="mb-5 flex items-baseline gap-3 border-b border-[var(--border)] pb-3">
+        <h2 id="resultsTitle" class="f-display text-3xl font-semibold italic">Results</h2>
+        <span id="resultsCount" class="f-mono text-xs text-[var(--muted)]" aria-live="polite"></span>
+      </div>
+      <div id="resultsGrid" class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6"></div>
+    </section>
+
+    <div id="browse">
+      <!-- Favourites -->
+      <section aria-labelledby="favTitle" class="pb-14">
+        <div class="mb-5 flex items-end justify-between gap-4 border-b border-[var(--border)] pb-3">
+          <div class="flex items-baseline gap-3">
+            <span class="f-display text-5xl font-black italic text-[var(--accent)]" aria-hidden="true">★</span>
+            <h2 id="favTitle" class="f-display text-3xl font-semibold italic">Favourites</h2>
+          </div>
+          <p class="hidden text-sm text-[var(--muted)] sm:block">Pin anything with the star.</p>
+        </div>
+        <div id="favGrid" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"></div>
+      </section>
+
+      <!-- Recent -->
+      <section aria-labelledby="recentTitle" class="pb-14">
+        <div class="mb-5 flex items-end justify-between gap-4 border-b border-[var(--border)] pb-3">
+          <div class="flex items-baseline gap-3">
+            <span class="f-display text-5xl font-black italic text-[var(--accent)]" aria-hidden="true">↺</span>
+            <h2 id="recentTitle" class="f-display text-3xl font-semibold italic">Recently used</h2>
+          </div>
+          <button id="clearRecent" class="rounded-full border border-[var(--border)] px-3.5 py-1.5 text-xs font-medium hover:bg-[var(--surface)]">Clear</button>
+        </div>
+        <ol id="recentList" class="noscroll -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0"></ol>
+      </section>
+
+      <!-- Marquee divider -->
+      <div class="relative -mx-4 mb-14 overflow-hidden border-y border-[var(--border)] bg-[var(--text)] py-3 text-[var(--bg)] md:-mx-8" aria-hidden="true">
+        <div id="marquee" class="marquee f-display flex w-max gap-8 whitespace-nowrap text-2xl italic"></div>
+      </div>
+
+      <!-- All -->
+      <section aria-labelledby="allTitle">
+        <div class="mb-5 flex flex-wrap items-end gap-4 border-b border-[var(--border)] pb-3">
+          <div class="mr-auto flex items-baseline gap-3">
+            <span class="f-display text-5xl font-black italic text-[var(--accent)]" aria-hidden="true">∞</span>
+            <h2 id="allTitle" class="f-display text-3xl font-semibold italic">All apps</h2>
+            <span id="allCount" class="f-mono text-xs text-[var(--muted)]"></span>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="sort" class="sr-only">Sort</label>
+            <select id="sort" class="rounded-full border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm outline-none focus:border-[var(--accent)]">
+              <option value="az">A → Z</option>
+              <option value="za">Z → A</option>
+              <option value="cat">By category</option>
+              <option value="used">Most used</option>
+            </select>
+            <div role="group" aria-label="View" class="flex rounded-full border border-[var(--border)] bg-[var(--surface)] p-1">
+              <button data-view="grid" aria-pressed="true" class="grid h-8 w-8 place-items-center rounded-full" aria-label="Grid view">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>
+              </button>
+              <button data-view="list" aria-pressed="false" class="grid h-8 w-8 place-items-center rounded-full" aria-label="List view">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="cats" role="group" aria-label="Filter by category" class="noscroll -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"></div>
+        <div id="allGrid"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="mt-20 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-6 text-xs text-[var(--muted)]">
+    <p>App Atelier · built for <span class="font-semibold text-[var(--text)]">GIB21</span></p>
+    <p class="f-mono">/ search · [ ] theme · F favourite focused app · Esc close</p>
+  </footer>
+</div>
+
+<!-- Detail dialog -->
+<dialog id="dlg" class="m-auto w-[min(520px,94vw)] overflow-hidden rounded-[32px] border border-[var(--border)] bg-[var(--bg)] p-0 text-[var(--text)] shadow-2xl" aria-labelledby="dName">
+  <div class="relative bg-[var(--surface)] px-6 pb-6 pt-6">
+    <button id="dClose" class="absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] bg-[var(--bg)] hover:border-[var(--accent)]" aria-label="Close">✕</button>
+    <div id="dGlyph" class="glyph h-24 w-24"></div>
+    <p id="dCat" class="f-mono mt-5 text-[10px] uppercase tracking-[.25em] text-[var(--accent)]"></p>
+    <h2 id="dName" class="f-display text-4xl font-semibold italic"></h2>
+  </div>
+  <div class="p-6">
+    <p id="dDesc" class="text-[var(--muted)]"></p>
+    <dl class="mt-5 grid grid-cols-2 gap-3 text-sm">
+      <div class="rounded-2xl border border-[var(--border)] p-3"><dt class="f-mono text-[10px] uppercase tracking-[.2em] text-[var(--muted)]">Opened</dt><dd id="dUses" class="f-display mt-0.5 text-2xl font-semibold"></dd></div>
+      <div class="rounded-2xl border border-[var(--border)] p-3"><dt class="f-mono text-[10px] uppercase tracking-[.2em] text-[var(--muted)]">Last used</dt><dd id="dLast" class="mt-1.5 font-medium"></dd></div>
+    </dl>
+    <div class="mt-6 flex gap-2">
+      <button id="dFav" class="star flex items-center gap-2 rounded-full border border-[var(--border)] px-4 py-2.5 text-sm font-medium hover:bg-[var(--surface)]" aria-pressed="false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>
+        <span>Favourite</span>
+      </button>
+      <button id="dOpen" class="ml-auto rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--on)] hover:brightness-110">Open app ↗</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Launch overlay -->
+<div id="launcher" hidden class="fixed inset-0 z-[90] grid place-items-center bg-[var(--accent)] text-[var(--on)]" aria-hidden="true">
+  <div class="text-center">
+    <p class="f-mono text-xs uppercase tracking-[.3em] opacity-85">Opening</p>
+    <p id="launchName" class="f-display mt-2 text-6xl font-semibold italic md:text-8xl"></p>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite" class="pointer-events-none fixed bottom-6 left-1/2 z-[95] -translate-x-1/2 translate-y-6 rounded-full bg-[var(--text)] px-5 py-2.5 text-sm font-medium text-[var(--bg)] opacity-0 shadow-xl transition-all duration-300"></div>
+
+<script>
+/* ===================== THEMES ===================== */
+const THEMES = [
+  { id:'ghibli', name:'Ghibli', cat:'Light', bg:'#f7f4ee', surface:'#ece5d6', border:'#d9cfba', text:'#2b2a26', muted:'#5f5a4e', accent:'#9a4517', on:'#ffffff', alt:'#3d6a58' },
+  { id:'minimalist', name:'Minimal', cat:'Light', bg:'#f8fafc', surface:'#eef2f6', border:'#dbe2ea', text:'#0f172a', muted:'#475569', accent:'#1d4ed8', on:'#ffffff', alt:'#64748b' },
+  { id:'light-snow', name:'Snow', cat:'Light', bg:'#ffffff', surface:'#e2e8f0', border:'#cbd5e1', text:'#0f172a', muted:'#475569', accent:'#1d4ed8', on:'#ffffff', alt:'#94a3b8' },
+  { id:'light-sand', name:'Warm Sand', cat:'Light', bg:'#fcfbf9', surface:'#e7dfd0', border:'#d6cbb6', text:'#292524', muted:'#57534e', accent:'#92400e', on:'#ffffff', alt:'#a8a29e' },
+  { id:'light-sage', name:'Sage Mist', cat:'Light', bg:'#f6f8f5', surface:'#dfe7dc', border:'#c6d3c1', text:'#1c2a1a', muted:'#4b5a47', accent:'#3f6212', on:'#ffffff', alt:'#84a17a' },
+  { id:'light-rose', name:'Rose Quartz', cat:'Light', bg:'#fdf8f8', surface:'#f3e1e3', border:'#e6c5ca', text:'#3b1820', muted:'#7a4a54', accent:'#be123c', on:'#ffffff', alt:'#e89aab' },
+  { id:'light-glacier', name:'Glacier', cat:'Light', bg:'#f3f9fb', surface:'#dcedf2', border:'#bcdbe4', text:'#0c2a33', muted:'#3f5f69', accent:'#155e75', on:'#ffffff', alt:'#5fb3c7' },
+  { id:'light-lavender', name:'Lavender', cat:'Light', bg:'#f8f6fc', surface:'#e9e3f5', border:'#d4c9ea', text:'#241b38', muted:'#5b5072', accent:'#6d28d9', on:'#ffffff', alt:'#a78bda' },
+  { id:'light-citrus', name:'Citrus Linen', cat:'Light', bg:'#fdfcf3', surface:'#f1eecf', border:'#e0dba8', text:'#2a2810', muted:'#5e5a32', accent:'#854d0e', on:'#ffffff', alt:'#c9b43c' },
+  { id:'light-press', name:'Press Ink', cat:'Light', bg:'#f4f1ea', surface:'#e6e1d6', border:'#cfc8b9', text:'#111111', muted:'#555049', accent:'#c1121f', on:'#ffffff', alt:'#555049' },
+  { id:'dark-obsidian', name:'Obsidian', cat:'Dark', bg:'#09090b', surface:'#27272a', border:'#3f3f46', text:'#fafafa', muted:'#a1a1aa', accent:'#22c55e', on:'#052e16', alt:'#71717a' },
+  { id:'dark-midnight', name:'Midnight', cat:'Dark', bg:'#0b0f19', surface:'#1e293b', border:'#334155', text:'#f1f5f9', muted:'#94a3b8', accent:'#60a5fa', on:'#0b1a33', alt:'#a78bfa' },
+  { id:'dark-plum', name:'Plum Velvet', cat:'Dark', bg:'#120c18', surface:'#2a1f35', border:'#3d2e4d', text:'#f5effa', muted:'#b3a3c4', accent:'#c084fc', on:'#1e0b33', alt:'#f0abfc' },
+  { id:'dark-ember', name:'Ember', cat:'Dark', bg:'#141110', surface:'#2a2421', border:'#3d3430', text:'#faf5f2', muted:'#b5a8a0', accent:'#fb923c', on:'#2a1203', alt:'#fcd34d' },
+  { id:'dark-ocean', name:'Deep Ocean', cat:'Dark', bg:'#061417', surface:'#0f2a2f', border:'#1c4048', text:'#e6fbfb', muted:'#8fb8bd', accent:'#2dd4bf', on:'#042f2e', alt:'#38bdf8' },
+  { id:'dark-crimson', name:'Crimson', cat:'Dark', bg:'#140a0c', surface:'#2b1418', border:'#45222a', text:'#fdf0f2', muted:'#c4a1a8', accent:'#fb7185', on:'#3b0712', alt:'#fda4af' },
+  { id:'dark-forest', name:'Forest', cat:'Dark', bg:'#0b120d', surface:'#18251b', border:'#27392b', text:'#ecf5ee', muted:'#9db5a3', accent:'#a3e635', on:'#1a2e05', alt:'#4ade80' },
+  { id:'dark-synth', name:'Synthwave', cat:'Dark', bg:'#0d0221', surface:'#1f0b45', border:'#34166b', text:'#fdf4ff', muted:'#c0a8e0', accent:'#f472b6', on:'#2a0418', alt:'#22d3ee' },
+  { id:'dark-brass', name:'Brass Lamp', cat:'Dark', bg:'#16120e', surface:'#2b231b', border:'#42362a', text:'#f8f1e7', muted:'#bfae98', accent:'#facc15', on:'#2b2003', alt:'#d6a77a' },
+  { id:'dark-nord', name:'Nordic', cat:'Dark', bg:'#242933', surface:'#2e3440', border:'#3b4252', text:'#eceff4', muted:'#a3adbf', accent:'#88c0d0', on:'#1b2a33', alt:'#b48ead' },
+];
+const TOKENS = ['bg','surface','border','text','muted','accent','on','alt'];
+
+/* ===================== APPS ===================== */
+const CATEGORIES = ['Workspace','Communication','Files','Knowledge','Projects','People & CRM','Data','Utilities'];
+const APPS = [
+  ['kalender', 'Kalender Atelier', 'Workspace', 'Poster-style planner for BEM appointments, meetings and deadlines.'],
+  ['palette', 'Palette Atelier', 'Workspace', 'The 20-theme showcase with live WCAG contrast checks and export.'],
+  ['fallakte', 'BEM Fallakte', 'Workspace', 'Structured case files for every Eingliederungsmanagement process.'],
+  ['massnahmen', 'Maßnahmen-Tracker', 'Workspace', 'Track agreed measures, owners and follow-up dates per case.'],
+  ['gmail', 'Gmail', 'Communication', 'Email from Google with labels, search and smart compose.'],
+  ['outlook', 'Outlook', 'Communication', 'Microsoft email and calendar for the whole team.'],
+  ['teams', 'Microsoft Teams', 'Communication', 'Chat, calls and meetings in one place.'],
+  ['slack', 'Slack', 'Communication', 'Channels and threads for fast team conversation.'],
+  ['zoom', 'Zoom', 'Communication', 'Reliable video meetings and webinars.'],
+  ['drive', 'Google Drive', 'Files', 'Cloud storage and sharing for documents of every kind.'],
+  ['onedrive', 'OneDrive', 'Files', 'Personal Microsoft cloud storage, synced across devices.'],
+  ['sharepoint', 'SharePoint', 'Files', 'Team sites and document libraries for the organisation.'],
+  ['notion', 'Notion', 'Knowledge', 'Docs, wikis and databases that fit together.'],
+  ['confluence', 'Confluence', 'Knowledge', 'Team knowledge base with templates and page trees.'],
+  ['onenote', 'OneNote', 'Knowledge', 'Free-form digital notebooks.'],
+  ['jira', 'Jira', 'Projects', 'Issue tracking and agile boards.'],
+  ['asana', 'Asana', 'Projects', 'Tasks, timelines and team workloads.'],
+  ['miro', 'Miro', 'Projects', 'Infinite whiteboard for workshops and mapping.'],
+  ['planner', 'Planner', 'Projects', 'Simple Kanban task boards from Microsoft.'],
+  ['personio', 'Personio', 'People & CRM', 'HR records, absences and onboarding.'],
+  ['hubspot', 'HubSpot', 'People & CRM', 'CRM for contacts, deals and marketing.'],
+  ['salesforce', 'Salesforce', 'People & CRM', 'Enterprise CRM and customer platform.'],
+  ['powerbi', 'Power BI', 'Data', 'Interactive dashboards and reports.'],
+  ['excel', 'Excel', 'Data', 'Spreadsheets, formulas and pivot tables.'],
+  ['sheets', 'Google Sheets', 'Data', 'Collaborative spreadsheets in the browser.'],
+  ['airtable', 'Airtable', 'Data', 'Spreadsheet-database hybrid for structured work.'],
+  ['deepl', 'DeepL', 'Utilities', 'High-quality translation for text and documents.'],
+  ['docusign', 'DocuSign', 'Utilities', 'Legally binding electronic signatures.'],
+  ['calendly', 'Calendly', 'Utilities', 'Let people book time without email ping-pong.'],
+  ['github', 'GitHub', 'Utilities', 'Code hosting, reviews and automation.'],
+].map(([id, name, cat, desc]) => ({ id, name, cat, desc, uses: 0, last: 0, fav: false }));
+
+const byId = id => APPS.find(a => a.id === id);
+const now = Date.now(), MIN = 6e4;
+['kalender','teams','personio','deepl'].forEach(id => byId(id).fav = true);
+[['kalender',3,14],['teams',18,22],['fallakte',55,9],['outlook',130,31],['deepl',240,6],['miro',60*26,4],['personio',60*49,11]]
+  .forEach(([id, ago, uses]) => { const a = byId(id); a.last = now - ago * MIN; a.uses = uses; });
+APPS.forEach(a => { if (!a.uses) a.uses = (a.id.length * 7) % 5; });
+
+/* ===================== HELPERS ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const ago = t => {
+  if (!t) return 'Never';
+  const m = Math.round((Date.now() - t) / MIN);
+  if (m < 1) return 'Just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} h ago`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'Yesterday' : `${d} days ago`;
+};
+const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+
+/* ===== generative glyph: every app gets a unique, theme-reactive mark ===== */
+const PAIRS = [ ['--accent','--on','--alt'], ['--text','--bg','--accent'], ['--surface','--text','--accent'], ['--alt','--bg','--text'] ];
+function glyph(app, size = 64) {
+  const h = hash(app.id), [bg, fg, deco] = PAIRS[h % PAIRS.length];
+  const v = (h >> 3) % 6, rot = ((h >> 6) % 4) * 90;
+  const shapes = [
+    `<circle cx="78" cy="22" r="26" fill="var(${deco})"/>`,
+    `<path d="M0 100 L100 100 L100 35 Z" fill="var(${deco})" opacity=".9"/>`,
+    `<path d="M100 0 A100 100 0 0 0 0 100 L0 0 Z" fill="var(${deco})" opacity=".55"/>`,
+    Array.from({length: 5}, (_, i) => `<rect x="${i*22-4}" y="0" width="9" height="100" fill="var(${deco})" opacity=".45"/>`).join(''),
+    `<circle cx="50" cy="50" r="38" fill="none" stroke="var(${deco})" stroke-width="10" stroke-dasharray="20 12"/>`,
+    `<rect x="52" y="52" width="60" height="60" rx="14" fill="var(${deco})"/>`,
+  ];
+  // the deco shape is rotated; the monogram sits on top, unrotated, for legibility
+  const fgTxt = bg === '--alt' ? '--text' : fg;
+  const plate = bg === '--alt' ? `<rect x="22" y="30" width="56" height="40" rx="12" fill="var(--bg)" opacity=".92"/>` : '';
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" class="block h-full w-full" aria-hidden="true">
+    <defs><clipPath id="c-${app.id}-${size}"><rect width="100" height="100" rx="26"/></clipPath></defs>
+    <g clip-path="url(#c-${app.id}-${size})">
+      <rect width="100" height="100" fill="var(${bg})"/>
+      ${bg === '--surface' ? '<rect x="1" y="1" width="98" height="98" rx="25" fill="none" stroke="var(--border)" stroke-width="2"/>' : ''}
+      <g transform="rotate(${rot} 50 50)">${shapes[v]}</g>
+      ${plate}
+      <text x="50" y="51" text-anchor="middle" dominant-baseline="central" font-family="Fraunces, Georgia, serif" font-style="italic" font-weight="700" font-size="34" fill="var(${fgTxt})">${initials(app.name)}</text>
+    </g>
+  </svg>`;
+}
+
+const starSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>`;
+const starBtn = (a, extra = '') => `<button data-fav="${a.id}" aria-pressed="${a.fav}" aria-label="${a.fav ? 'Remove' : 'Add'} ${esc(a.name)} ${a.fav ? 'from' : 'to'} favourites"
+  class="star grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--muted)] hover:bg-[var(--surface)] hover:text-[var(--accent)] ${extra}">${starSvg}</button>`;
+
+/* ===================== STATE ===================== */
+const state = { q: '', cat: 'All', sort: 'az', view: 'grid', theme: 'ghibli', current: null };
+
+/* ===================== RENDER ===================== */
+function tile(a, i = 0) {
+  return `<article class="tile rise relative flex flex-col rounded-[26px] border border-[var(--border)] bg-[var(--bg)] p-4" style="animation-delay:${Math.min(i, 12) * 30}ms" data-card="${a.id}">
+    <div class="flex items-start justify-between">
+      <div class="glyph h-16 w-16">${glyph(a)}</div>
+      ${starBtn(a, 'relative z-10 -mr-1 -mt-1')}
+    </div>
+    <button data-open="${a.id}" class="mt-4 text-left after:absolute after:inset-0 after:rounded-[26px] after:content-['']">
+      <span class="block truncate font-semibold">${esc(a.name)}</span>
+      <span class="mt-0.5 block truncate text-xs text-[var(--muted)]">${a.cat}</span>
+    </button>
+  </article>`;
+}
+
+function row(a, i = 0) {
+  return `<li class="rise relative flex items-center gap-4 border-b border-[var(--border)] px-2 py-3 hover:bg-[var(--surface)]/60" style="animation-delay:${Math.min(i, 14) * 20}ms">
+    <div class="glyph h-11 w-11 shrink-0">${glyph(a, 44)}</div>
+    <button data-open="${a.id}" class="min-w-0 flex-1 text-left after:absolute after:inset-0 after:content-['']">
+      <span class="block truncate font-semibold">${esc(a.name)}</span>
+      <span class="block truncate text-xs text-[var(--muted)]">${esc(a.desc)}</span>
+    </button>
+    <span class="hidden w-32 shrink-0 text-xs text-[var(--muted)] md:block">${a.cat}</span>
+    <span class="f-mono hidden w-24 shrink-0 text-right text-xs text-[var(--muted)] sm:block">${ago(a.last)}</span>
+    <span class="relative z-10">${starBtn(a)}</span>
+  </li>`;
+}
+
+function renderFavs() {
+  const favs = APPS.filter(a => a.fav);
+  $('#favGrid').innerHTML = favs.length ? favs.map((a, i) => `
+    <article class="tile rise relative overflow-hidden rounded-[30px] border border-[var(--border)] bg-[var(--surface)] p-5" style="animation-delay:${i * 50}ms">
+      <div class="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 opacity-25 glyph">${glyph(a, 160)}</div>
+      <div class="relative flex items-start justify-between">
+        <div class="glyph h-20 w-20">${glyph(a, 80)}</div>
+        <span class="relative z-10">${starBtn(a)}</span>
+      </div>
+      <button data-open="${a.id}" class="relative mt-6 block w-full text-left after:absolute after:-inset-[200px] after:content-['']">
+        <span class="f-display block truncate text-2xl font-semibold italic">${esc(a.name)}</span>
+        <span class="mt-1 block text-xs text-[var(--muted)]">${a.cat} · used ${a.uses}×</span>
+      </button>
+    </article>`).join('') : `
+    <div class="rounded-[30px] border border-dashed border-[var(--border)] p-10 text-center sm:col-span-2 lg:col-span-4">
+      <p class="f-display text-2xl italic">No favourites yet.</p>
+      <p class="mt-1 text-sm text-[var(--muted)]">Tap the ☆ on any app to pin it here.</p>
+    </div>`;
+}
+
+function renderRecent() {
+  const rec = APPS.filter(a => a.last).sort((a, b) => b.last - a.last).slice(0, 10);
+  $('#clearRecent').hidden = !rec.length;
+  $('#recentList').innerHTML = rec.length ? rec.map((a, i) => `
+    <li class="rise relative w-56 shrink-0 snap-start" style="animation-delay:${i * 40}ms">
+      <button data-open="${a.id}" class="tile flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3 text-left">
+        <span class="f-mono absolute -top-2.5 left-4 rounded-full bg-[var(--text)] px-2 py-0.5 text-[10px] text-[var(--bg)]">${String(i + 1).padStart(2, '0')}</span>
+        <span class="glyph h-12 w-12 shrink-0">${glyph(a, 48)}</span>
+        <span class="min-w-0">
+          <span class="block truncate text-sm font-semibold">${esc(a.name)}</span>
+          <span class="f-mono block text-[11px] text-[var(--muted)]" data-ago="${a.id}">${ago(a.last)}</span>
+        </span>
+      </button>
+    </li>`).join('') : `
+    <li class="w-full rounded-2xl border border-dashed border-[var(--border)] p-8 text-center text-sm text-[var(--muted)]">
+      Nothing here yet — apps you open will show up in order.
+    </li>`;
+}
+
+function renderCats() {
+  const counts = Object.fromEntries(CATEGORIES.map(c => [c, APPS.filter(a => a.cat === c).length]));
+  $('#cats').innerHTML = ['All', ...CATEGORIES].map(c => {
+    const on = state.cat === c;
+    return `<button data-cat="${c}" aria-pressed="${on}" class="shrink-0 rounded-full border px-4 py-2 text-sm font-medium transition-colors
+      ${on ? 'border-[var(--text)] bg-[var(--text)] text-[var(--bg)]' : 'border-[var(--border)] hover:border-[var(--accent)]'}">
+      ${c} <span class="f-mono ml-1 text-[11px] opacity-70">${c === 'All' ? APPS.length : counts[c]}</span></button>`;
+  }).join('');
+}
+
+function sorted(list) {
+  const s = [...list];
+  if (state.sort === 'az') s.sort((a, b) => a.name.localeCompare(b.name));
+  if (state.sort === 'za') s.sort((a, b) => b.name.localeCompare(a.name));
+  if (state.sort === 'used') s.sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name));
+  if (state.sort === 'cat') s.sort((a, b) => CATEGORIES.indexOf(a.cat) - CATEGORIES.indexOf(b.cat) || a.name.localeCompare(b.name));
+  return s;
+}
+
+function renderAll() {
+  const list = sorted(APPS.filter(a => state.cat === 'All' || a.cat === state.cat));
+  $('#allCount').textContent = `${list.length} of ${APPS.length}`;
+  const box = $('#allGrid');
+  if (state.view === 'grid') {
+    if (state.sort === 'cat' && state.cat === 'All') {
+      box.innerHTML = CATEGORIES.map(c => {
+        const items = list.filter(a => a.cat === c);
+        return `<div class="mb-10"><p class="f-mono mb-3 text-[11px] uppercase tracking-[.25em] text-[var(--muted)]">${c}</p>
+          <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">${items.map(tile).join('')}</div></div>`;
+      }).join('');
+    } else {
+      box.innerHTML = `<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">${list.map(tile).join('')}</div>`;
+    }
+  } else {
+    box.innerHTML = `<ul class="rounded-3xl border border-[var(--border)] bg-[var(--bg)] px-2 md:px-4">${list.map(row).join('')}</ul>`;
+  }
+  document.querySelectorAll('[data-view]').forEach(b => {
+    const on = b.dataset.view === state.view;
+    b.setAttribute('aria-pressed', on);
+    b.className = 'grid h-8 w-8 place-items-center rounded-full ' + (on ? 'bg-[var(--text)] text-[var(--bg)]' : 'text-[var(--muted)] hover:text-[var(--text)]');
+  });
+}
+
+function renderResults() {
+  const q = state.q.toLowerCase();
+  const hits = APPS.filter(a => (a.name + ' ' + a.cat + ' ' + a.desc).toLowerCase().includes(q))
+    .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || a.name.localeCompare(b.name));
+  $('#resultsCount').textContent = `${hits.length} match${hits.length === 1 ? '' : 'es'} for “${state.q}”`;
+  $('#resultsGrid').innerHTML = hits.length ? hits.map(tile).join('') : `
+    <div class="col-span-full rounded-[30px] border border-dashed border-[var(--border)] p-12 text-center">
+      <p class="f-display text-3xl italic">Nothing by that name.</p>
+      <p class="mt-1 text-sm text-[var(--muted)]">Try a category like “Data” or “Files”.</p>
+    </div>`;
+}
+
+function renderStats() {
+  $('#statAll').textContent = APPS.length;
+  $('#statFav').textContent = APPS.filter(a => a.fav).length;
+  $('#statRecent').textContent = APPS.filter(a => a.last).length;
+}
+
+function renderMarquee() {
+  const words = APPS.map(a => `<span>${esc(a.name)}</span><span class="text-[var(--accent)]">✦</span>`).join('');
+  $('#marquee').innerHTML = words + words;
+}
+
+function renderGreeting() {
+  const h = new Date().getHours();
+  const part = h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  $('#greeting').textContent = `${part}, Raja · ${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}`;
+}
+
+function renderAllSections() {
+  const searching = !!state.q.trim();
+  $('#resultsSec').hidden = !searching;
+  $('#browse').hidden = searching;
+  if (searching) renderResults();
+  else { renderFavs(); renderRecent(); renderAll(); }
+  renderStats();
+}
+
+/* ===================== ACTIONS ===================== */
+function toggleFav(id, btn) {
+  const a = byId(id);
+  a.fav = !a.fav;
+  toast(a.fav ? `★ ${a.name} pinned` : `${a.name} unpinned`);
+  renderAllSections();
+  if (state.current === a) syncDialogFav();
+  // keep focus + play pop on the button that now represents this app in the same spot
+  const again = btn?.closest('[data-card]') ? document.querySelector(`[data-card="${id}"] [data-fav]`) : null;
+  const target = again || (btn && document.body.contains(btn) ? btn : null);
+  if (target) { target.focus({ preventScroll: true }); target.classList.add('pop'); }
+}
+
+function launch(id, evt) {
+  const a = byId(id);
+  a.uses++; a.last = Date.now();
+  if ($('#dlg').open) $('#dlg').close();
+  const L = $('#launcher');
+  $('#launchName').textContent = a.name;
+  const done = () => { renderAllSections(); toast(`${a.name} opened`); };
+  if (reduce) return done();
+  L.style.setProperty('--x', (evt?.clientX ?? innerWidth / 2) + 'px');
+  L.style.setProperty('--y', (evt?.clientY ?? innerHeight / 2) + 'px');
+  L.hidden = false; L.classList.remove('launch'); void L.offsetWidth; L.classList.add('launch');
+  setTimeout(() => { L.hidden = true; done(); }, 950);
+}
+
+/* ===================== DIALOG ===================== */
+const dlg = $('#dlg');
+function openDetail(id) {
+  const a = byId(id); state.current = a;
+  $('#dGlyph').innerHTML = glyph(a, 96);
+  $('#dCat').textContent = a.cat;
+  $('#dName').textContent = a.name;
+  $('#dDesc').textContent = a.desc;
+  $('#dUses').textContent = a.uses + '×';
+  $('#dLast').textContent = ago(a.last);
+  syncDialogFav();
+  dlg.showModal();
+  $('#dOpen').focus();
+}
+function syncDialogFav() {
+  const a = state.current, b = $('#dFav');
+  b.setAttribute('aria-pressed', a.fav);
+  b.querySelector('span').textContent = a.fav ? 'Favourited' : 'Favourite';
+}
+$('#dClose').onclick = () => dlg.close();
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('close', () => { state.current = null; });
+$('#dFav').onclick = () => {
+  const b = $('#dFav');
+  toggleFav(state.current.id);
+  b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+};
+$('#dOpen').onclick = e => launch(state.current.id, e);
+
+/* ===================== THEME ===================== */
+function setVars(t) {
+  const r = document.documentElement;
+  TOKENS.forEach(k => r.style.setProperty('--' + k, t[k]));
+  r.style.colorScheme = t.cat === 'Dark' ? 'dark' : 'light';
+  $('meta[name="theme-color"]').content = t.bg;
+  $('#themeName').textContent = t.name;
+  document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === t.id));
+}
+function applyTheme(id, evt) {
+  const t = THEMES.find(x => x.id === id);
+  if (!t || id === state.theme) return;
+  state.theme = id;
+  if (reduce) return setVars(t);
+  if (document.startViewTransition) {
+    const x = evt?.clientX || innerWidth - 120, y = evt?.clientY || 40;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const vt = document.startViewTransition(() => setVars(t));
+    vt.ready.then(() => document.documentElement.animate(
+      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' }
+    )).catch(() => {});
+  } else {
+    document.documentElement.classList.add('fading'); setVars(t);
+    setTimeout(() => document.documentElement.classList.remove('fading'), 500);
+  }
+}
+function cycleTheme(d) {
+  const i = THEMES.findIndex(t => t.id === state.theme);
+  const t = THEMES[(i + d + THEMES.length) % THEMES.length];
+  applyTheme(t.id); toast(`${t.name} · ${t.cat}`);
+}
+function renderThemePicker() {
+  const tileT = t => `<button data-theme="${t.id}" aria-pressed="false"
+      class="overflow-hidden rounded-2xl border-2 border-transparent text-left transition-transform hover:-translate-y-0.5 aria-pressed:border-[var(--accent)]" style="background:${t.bg}">
+      <span class="flex h-12"><span class="w-1/2" style="background:${t.surface}"></span><span class="w-1/4" style="background:${t.alt}"></span><span class="w-1/4" style="background:${t.accent}"></span></span>
+      <span class="block truncate px-2.5 py-1.5 text-xs font-semibold" style="color:${t.text}">${t.name}</span></button>`;
+  $('#lightThemes').innerHTML = THEMES.filter(t => t.cat === 'Light').map(tileT).join('');
+  $('#darkThemes').innerHTML = THEMES.filter(t => t.cat === 'Dark').map(tileT).join('');
+}
+const panel = $('#themePanel'), themeBtn = $('#themeBtn');
+function togglePanel(open = panel.hidden) {
+  panel.hidden = !open; themeBtn.setAttribute('aria-expanded', open);
+  if (open) panel.querySelector('[aria-pressed="true"]')?.focus();
+}
+themeBtn.onclick = e => { e.stopPropagation(); togglePanel(); };
+panel.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-theme]'); if (b) applyTheme(b.dataset.theme, e); });
+$('#shuffleBtn').onclick = e => {
+  const pool = THEMES.filter(t => t.id !== state.theme), t = pool[Math.floor(Math.random() * pool.length)];
+  applyTheme(t.id, e); toast(`${t.name} · ${t.cat}`);
+};
+document.addEventListener('click', () => { if (!panel.hidden) togglePanel(false); });
+
+/* ===================== TOAST ===================== */
+let tt;
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg;
+  el.classList.remove('opacity-0', 'translate-y-6');
+  clearTimeout(tt); tt = setTimeout(() => el.classList.add('opacity-0', 'translate-y-6'), 1700);
+}
+
+/* ===================== EVENTS ===================== */
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-fav]');
+  if (f) { e.stopPropagation(); return toggleFav(f.dataset.fav, f); }
+  const o = e.target.closest('[data-open]');
+  if (o) return openDetail(o.dataset.open);
+  const c = e.target.closest('[data-cat]');
+  if (c) { state.cat = c.dataset.cat; renderCats(); return renderAll(); }
+  const v = e.target.closest('[data-view]');
+  if (v) { state.view = v.dataset.view; return renderAll(); }
+});
+
+$('#search').addEventListener('input', e => { state.q = e.target.value; renderAllSections(); });
+$('#search').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const first = $('#resultsGrid [data-open]'); if (first) openDetail(first.dataset.open); }
+  if (e.key === 'Escape') { e.target.value = ''; state.q = ''; renderAllSections(); }
+});
+$('#sort').onchange = e => { state.sort = e.target.value; renderAll(); };
+$('#clearRecent').onclick = () => { APPS.forEach(a => a.last = 0); renderAllSections(); toast('Recent history cleared'); };
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !panel.hidden) { togglePanel(false); themeBtn.focus(); return; }
+  if (dlg.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === '/') { e.preventDefault(); $('#search').focus(); }
+  else if (e.key === ']') cycleTheme(1);
+  else if (e.key === '[') cycleTheme(-1);
+  else if (e.key.toLowerCase() === 'f') {
+    const o = document.activeElement.closest?.('[data-card], li')?.querySelector('[data-fav]');
+    if (o) toggleFav(o.dataset.fav, o);
+  }
+});
+
+addEventListener('scroll', () => $('#topbar').classList.toggle('border-[var(--border)]', scrollY > 10), { passive: true });
+setInterval(() => document.querySelectorAll('[data-ago]').forEach(el => el.textContent = ago(byId(el.dataset.ago).last)), 30000);
+
+/* ===================== INIT ===================== */
+renderThemePicker();
+setVars(THEMES[0]);
+renderGreeting();
+renderMarquee();
+renderCats();
+renderAllSections();
+</script>
+</body>
+</html>

@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prism UI — 20 Wild Curated Themes</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      /* Dynamic Theme Variables - Controlled by JS */
+      --bg-base: #05050A;
+      --bg-surface: #0E0E1B;
+      --bg-card: #141428;
+      --bg-subtle: #1E1D3B;
+      --border: #2B2554;
+      --text-main: #F1F5F9;
+      --text-muted: #94A3B8;
+      --accent: #06B6D4;
+      --accent-hover: #0891B2;
+      --accent-fg: #05050A;
+      --secondary: #F43F5E;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --radius: 14px;
+    }
+
+    * {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), 
+                  border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1), 
+                  color 0.2s ease;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Theme Engine Mappings */
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+    }
+    .theme-surface { background-color: var(--bg-surface); }
+    .theme-card { background-color: var(--bg-card); }
+    .theme-subtle { background-color: var(--bg-subtle); }
+    .theme-border { border-color: var(--border); }
+    .theme-text-main { color: var(--text-main); }
+    .theme-text-muted { color: var(--text-muted); }
+    .theme-accent-bg { background-color: var(--accent); color: var(--accent-fg); }
+    .theme-accent-color { color: var(--accent); }
+    .theme-accent-border { border-color: var(--accent); }
+    .theme-secondary-color { color: var(--secondary); }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-base); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* Custom range input */
+    input[type=range] {
+      accent-color: var(--accent);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500 selection:text-black">
+
+  <!-- Header & Navigation -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-opacity-80 theme-surface border-b theme-border px-4 lg:px-8 py-3.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl theme-accent-bg flex items-center justify-center font-extrabold text-xl shadow-lg shadow-black/20">
+          ◈
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-lg tracking-tight theme-text-main">Prism.UI</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full font-bold uppercase tracking-wider theme-subtle border theme-border theme-text-muted">v2.0</span>
+          </div>
+          <p class="text-xs theme-text-muted hidden sm:block">20 Wild Production-Ready Design Palettes</p>
+        </div>
+      </div>
+
+      <!-- Action Toolbar -->
+      <div class="flex items-center gap-2">
+        <!-- Audio toggle -->
+        <button id="soundToggleBtn" onclick="toggleAudio()" class="p-2.5 rounded-xl border theme-border theme-card hover:border-cyan-500/50 text-xs flex items-center gap-1.5 transition" title="Sound Effects">
+          <span id="soundIcon">🔊</span>
+        </button>
+
+        <!-- Surprise Me -->
+        <button onclick="randomTheme()" class="px-3.5 py-2 rounded-xl border theme-border theme-card hover:scale-105 active:scale-95 text-xs font-semibold flex items-center gap-2 transition shadow-sm">
+          <span class="animate-spin text-sm">🎲</span>
+          <span class="hidden md:inline">Surprise Me</span>
+        </button>
+
+        <!-- Export CSS Button -->
+        <button onclick="openExportModal()" class="px-4 py-2 rounded-xl theme-accent-bg font-semibold text-xs tracking-wide shadow-lg hover:opacity-90 active:scale-95 transition flex items-center gap-2">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+          <span>Export Theme</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-10">
+    
+    <!-- Hero / Active Theme Bar -->
+    <section class="theme-card border theme-border rounded-2xl p-6 lg:p-8 relative overflow-hidden shadow-xl">
+      <div class="absolute -right-20 -top-20 w-80 h-80 rounded-full blur-3xl opacity-20 pointer-events-none" style="background-color: var(--accent);"></div>
+      <div class="absolute -left-20 -bottom-20 w-80 h-80 rounded-full blur-3xl opacity-15 pointer-events-none" style="background-color: var(--secondary);"></div>
+
+      <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+          <div class="flex items-center gap-2.5 mb-2">
+            <span id="currentThemeBadge" class="text-xs font-mono font-bold px-2.5 py-1 rounded-full uppercase tracking-wider theme-accent-bg">
+              Dark
+            </span>
+            <span class="text-xs theme-text-muted font-mono" id="themeAuthor">Curated Collection</span>
+          </div>
+          <h1 id="currentThemeName" class="text-3xl lg:text-4xl font-black tracking-tight theme-text-main mb-2">
+            Cyberpunk Neon
+          </h1>
+          <p id="currentThemeDesc" class="text-sm theme-text-muted max-w-xl">
+            High voltage electric glow inspired by nocturnal neo-Tokyo dystopias and phosphor street lights.
+          </p>
+        </div>
+
+        <!-- Live Color Chips -->
+        <div class="flex flex-wrap items-center gap-3 p-3 rounded-xl theme-subtle border theme-border">
+          <div class="text-xs font-mono font-medium theme-text-muted px-2">Active Swatches:</div>
+          <div id="swatchList" class="flex items-center gap-2">
+            <!-- Dynamic swatches generated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Split View: Playground (Left) & Theme Selector (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      
+      <!-- LEFT: Interactive SaaS Component Playground (7 Cols) -->
+      <section class="lg:col-span-7 space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold tracking-tight theme-text-main flex items-center gap-2">
+            <span>⚡ Interactive Live Preview</span>
+            <span class="w-2 h-2 rounded-full theme-accent-bg animate-ping"></span>
+          </h2>
+          <span class="text-xs font-mono theme-text-muted">All components adapt to theme</span>
+        </div>
+
+        <!-- The Sandbox Card -->
+        <div class="theme-surface border theme-border rounded-2xl p-6 space-y-6 shadow-xl">
+          
+          <!-- Mock Nav / Toolbar -->
+          <div class="flex items-center justify-between pb-4 border-b theme-border">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-full theme-subtle border theme-border flex items-center justify-center font-bold text-xs theme-accent-color">
+                JD
+              </div>
+              <div>
+                <p class="text-xs font-bold theme-text-main leading-tight">Jordan Drake</p>
+                <p class="text-[11px] theme-text-muted">Pro Plan Subscriber</p>
+              </div>
+            </div>
+            <div class="flex gap-2">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-medium theme-subtle border theme-border theme-text-muted flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--success)"></span> Active API
+              </span>
+            </div>
+          </div>
+
+          <!-- Stat Cards Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            
+            <div class="theme-card border theme-border rounded-xl p-4 relative overflow-hidden">
+              <span class="text-[11px] font-mono theme-text-muted uppercase tracking-wider block mb-1">Monthly MRR</span>
+              <div class="text-2xl font-black theme-text-main">$48,290</div>
+              <div class="text-xs font-semibold mt-2 flex items-center gap-1" style="color: var(--success)">
+                ↑ 14.8% <span class="theme-text-muted font-normal">vs last mo</span>
+              </div>
+            </div>
+
+            <div class="theme-card border theme-border rounded-xl p-4 relative overflow-hidden">
+              <span class="text-[11px] font-mono theme-text-muted uppercase tracking-wider block mb-1">Compute Load</span>
+              <div class="text-2xl font-black theme-text-main">74.2%</div>
+              <div class="w-full bg-black/20 h-1.5 rounded-full mt-3 overflow-hidden">
+                <div class="h-full rounded-full theme-accent-bg" style="width: 74%;"></div>
+              </div>
+            </div>
+
+            <div class="theme-card border theme-border rounded-xl p-4 relative overflow-hidden">
+              <span class="text-[11px] font-mono theme-text-muted uppercase tracking-wider block mb-1">Avg Latency</span>
+              <div class="text-2xl font-black theme-text-main">28ms</div>
+              <div class="text-xs font-semibold mt-2 theme-secondary-color flex items-center gap-1">
+                ⚡ 99.98% Uptime
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Interactive Form & Controls Showcase -->
+          <div class="theme-card border theme-border rounded-xl p-5 space-y-4">
+            <h3 class="text-xs font-bold uppercase tracking-wider font-mono theme-text-muted">Playground Controls</h3>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium theme-text-main mb-1.5">Deploy Region</label>
+                <select class="w-full text-xs rounded-lg px-3 py-2.5 theme-subtle border theme-border theme-text-main focus:outline-none focus:ring-1 focus:ring-current">
+                  <option>us-east-1 (N. Virginia)</option>
+                  <option>eu-central-1 (Frankfurt)</option>
+                  <option>ap-northeast-1 (Tokyo)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium theme-text-main mb-1.5">Neural Cache Threshold</label>
+                <div class="flex items-center gap-3 pt-1">
+                  <input type="range" class="w-full" min="0" max="100" value="65">
+                  <span class="text-xs font-mono font-bold theme-text-main">65%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Buttons -->
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+              <button class="px-4 py-2 rounded-lg text-xs font-bold theme-accent-bg shadow-md hover:opacity-90 active:scale-95 transition">
+                Primary Action
+              </button>
+              <button class="px-4 py-2 rounded-lg text-xs font-bold theme-subtle border theme-border theme-text-main hover:border-current active:scale-95 transition">
+                Secondary Button
+              </button>
+              <button class="px-4 py-2 rounded-lg text-xs font-bold border border-dashed theme-border theme-text-muted hover:theme-accent-color transition">
+                + Add Endpoint
+              </button>
+              
+              <!-- Toggle switch -->
+              <label class="ml-auto inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked class="sr-only peer">
+                <div class="w-9 h-5 bg-gray-500/30 peer-checked:bg-emerald-500 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all relative"></div>
+                <span class="ml-2 text-xs font-medium theme-text-muted">Autonomous Sync</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Rich Media / Widget Mockup: Audio Player -->
+          <div class="theme-card border theme-border rounded-xl p-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+              <div class="w-12 h-12 rounded-lg theme-subtle border theme-border flex items-center justify-center text-xl shadow-inner">
+                🪐
+              </div>
+              <div>
+                <h4 class="text-xs font-bold theme-text-main">Interstellar Drift (Synthwave Cut)</h4>
+                <p class="text-[11px] theme-text-muted">Quantum Audio System • Lossless FLAC</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button class="w-9 h-9 rounded-full theme-accent-bg flex items-center justify-center font-bold text-xs hover:scale-105 active:scale-95 transition">
+                ▶
+              </button>
+            </div>
+          </div>
+
+          <!-- Code Snippet Mini-Terminal -->
+          <div class="rounded-xl bg-black/40 border theme-border p-4 font-mono text-xs overflow-x-auto space-y-1">
+            <div class="flex items-center gap-1.5 pb-2 border-b border-white/5 text-[10px] theme-text-muted">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80 inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80 inline-block"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80 inline-block"></span>
+              <span class="ml-2 text-white/40">theme-config.json</span>
+            </div>
+            <pre class="pt-2 theme-text-muted leading-relaxed"><span class="theme-accent-color">const</span> <span class="theme-text-main">prismConfig</span> = {
+  <span class="text-rose-400">theme</span>: <span class="text-emerald-400" id="jsonThemeName">"cyberpunk-neon"</span>,
+  <span class="text-rose-400">mode</span>: <span class="text-emerald-400" id="jsonThemeMode">"dark"</span>,
+  <span class="text-rose-400">highContrast</span>: <span class="text-amber-400">true</span>,
+  <span class="text-rose-400">paletteEngine</span>: <span class="text-purple-400">"Prism.v2"</span>
+};</pre>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- RIGHT: Theme Switcher & Library (5 Cols) -->
+      <section class="lg:col-span-5 space-y-5">
+        
+        <!-- Controls: Search & Filter Tabs -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-lg font-bold tracking-tight theme-text-main">
+              Theme Library <span class="text-xs font-mono theme-text-muted font-normal">(20)</span>
+            </h2>
+            
+            <!-- Type Filters -->
+            <div class="flex items-center p-1 rounded-xl theme-subtle border theme-border text-xs font-semibold">
+              <button onclick="setFilter('all')" id="filterAll" class="px-2.5 py-1 rounded-lg theme-accent-bg transition">All</button>
+              <button onclick="setFilter('dark')" id="filterDark" class="px-2.5 py-1 rounded-lg theme-text-muted hover:theme-text-main transition">10 Dark</button>
+              <button onclick="setFilter('light')" id="filterLight" class="px-2.5 py-1 rounded-lg theme-text-muted hover:theme-text-main transition">10 Light</button>
+            </div>
+          </div>
+
+          <!-- Search Input -->
+          <div class="relative">
+            <input 
+              type="text" 
+              id="searchInput" 
+              oninput="handleSearch()"
+              placeholder="Search by name, aesthetic, or vibe..." 
+              class="w-full text-xs rounded-xl px-3.5 py-2.5 pl-9 theme-surface border theme-border theme-text-main placeholder:theme-text-muted focus:outline-none focus:border-cyan-500"
+            />
+            <svg class="w-4 h-4 absolute left-3 top-3 theme-text-muted fill-current" viewBox="0 0 24 24"><path d="M10 18a7.952 7.952 0 0 0 4.897-1.688l4.396 4.396 1.414-1.414-4.396-4.396A7.952 7.952 0 0 0 18 10c0-4.411-3.589-8-8-8s-8 3.589-8 8 3.589 8 8 8zm0-14c3.309 0 6 2.691 6 6s-2.691 6-6 6-6-2.691-6-6 2.691-6 6-6z"/></svg>
+          </div>
+        </div>
+
+        <!-- Scrollable Theme Cards Grid -->
+        <div id="themeGrid" class="space-y-3 max-h-[720px] overflow-y-auto pr-1">
+          <!-- Rendered dynamically by JS -->
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <!-- Export Code Modal -->
+  <div id="exportModal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="theme-surface border theme-border max-w-xl w-full rounded-2xl p-6 shadow-2xl relative space-y-4">
+      
+      <div class="flex items-center justify-between pb-3 border-b theme-border">
+        <div>
+          <h3 class="text-base font-bold theme-text-main">Export Current Palette</h3>
+          <p class="text-xs theme-text-muted" id="modalThemeSubtitle">Ready for CSS or Tailwind integration</p>
+        </div>
+        <button onclick="closeExportModal()" class="p-1 rounded-lg theme-subtle border theme-border hover:opacity-75 text-xs font-mono">✕</button>
+      </div>
+
+      <!-- Tab Buttons for Code Format -->
+      <div class="flex gap-2">
+        <button id="cssTabBtn" onclick="switchCodeTab('css')" class="px-3 py-1.5 rounded-lg text-xs font-bold theme-accent-bg">CSS Variables</button>
+        <button id="twTabBtn" onclick="switchCodeTab('tailwind')" class="px-3 py-1.5 rounded-lg text-xs font-bold theme-subtle border theme-border theme-text-muted hover:theme-text-main">tailwind.config.js</button>
+      </div>
+
+      <!-- Code Box -->
+      <div class="relative">
+        <pre id="exportCodeBlock" class="bg-black/60 border theme-border p-4 rounded-xl text-xs font-mono text-emerald-400 overflow-x-auto max-h-72 leading-relaxed"></pre>
+        <button onclick="copyExportCode()" class="absolute top-3 right-3 px-3 py-1.5 rounded-lg theme-accent-bg text-xs font-bold shadow hover:opacity-90 flex items-center gap-1.5">
+          <span id="copyBtnText">Copy Code</span>
+        </button>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button onclick="closeExportModal()" class="px-4 py-2 rounded-xl theme-subtle border theme-border text-xs font-bold theme-text-main">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio Synthesizer & Application Logic -->
+  <script>
+    /* =====================================================================
+       20 CURATED THEMES (10 DARK + 10 LIGHT)
+    ===================================================================== */
+    const themes = [
+      /* --- 10 DARK THEMES --- */
+      {
+        id: "cyberpunk-neon",
+        name: "Cyberpunk Neon",
+        type: "dark",
+        desc: "High-voltage electric glow inspired by nocturnal neo-Tokyo dystopias.",
+        colors: {
+          base: "#05050A",
+          surface: "#0E0E1B",
+          card: "#141428",
+          subtle: "#1E1D3B",
+          border: "#2B2554",
+          text: "#F1F5F9",
+          textMuted: "#94A3B8",
+          accent: "#06B6D4",
+          accentFg: "#05050A",
+          secondary: "#F43F5E",
+          success: "#10B981"
+        },
+        tags: ["Neon", "Cyber", "Futuristic"]
+      },
+      {
+        id: "synthwave-84",
+        name: "Synthwave 1984",
+        type: "dark",
+        desc: "Hot magenta sunsets, palm trees, and gridline nostalgia.",
+        colors: {
+          base: "#140A26",
+          surface: "#1F103A",
+          card: "#2A164E",
+          subtle: "#391D69",
+          border: "#54279B",
+          text: "#FDF4FF",
+          textMuted: "#D8B4FE",
+          accent: "#F43F5E",
+          accentFg: "#FFFFFF",
+          secondary: "#38BDF8",
+          success: "#34D399"
+        },
+        tags: ["Retro", "Outrun", "Vibrant"]
+      },
+      {
+        id: "matrix-hacker",
+        name: "Phosphor Terminal",
+        type: "dark",
+        desc: "Classic green CRT monochrome terminal matrix from deep cyberspace.",
+        colors: {
+          base: "#020904",
+          surface: "#08160C",
+          card: "#0E2414",
+          subtle: "#173720",
+          border: "#1F4D2B",
+          text: "#DCFCE7",
+          textMuted: "#86EFAC",
+          accent: "#22C55E",
+          accentFg: "#020904",
+          secondary: "#A3E635",
+          success: "#4ADE80"
+        },
+        tags: ["Hacker", "Code", "CRT"]
+      },
+      {
+        id: "dracula-royale",
+        name: "Dracula Royale",
+        type: "dark",
+        desc: "Gothic dark purple vampire aesthetic revered by developers.",
+        colors: {
+          base: "#181920",
+          surface: "#21222C",
+          card: "#282A36",
+          subtle: "#343746",
+          border: "#44475A",
+          text: "#F8F8F2",
+          textMuted: "#9BA1BC",
+          accent: "#BD93F9",
+          accentFg: "#1E1F29",
+          secondary: "#FF79C6",
+          success: "#50FA7B"
+        },
+        tags: ["Gothic", "Developer", "Cult"]
+      },
+      {
+        id: "catppuccin-mocha",
+        name: "Catppuccin Mocha",
+        type: "dark",
+        desc: "Velvety pastel dark palette designed for warm soothing comfort.",
+        colors: {
+          base: "#11111B",
+          surface: "#181825",
+          card: "#1E1E2E",
+          subtle: "#313244",
+          border: "#45475A",
+          text: "#CDD6F4",
+          textMuted: "#A6ADC8",
+          accent: "#CBA6F7",
+          accentFg: "#11111B",
+          secondary: "#F38BA8",
+          success: "#A6E3A1"
+        },
+        tags: ["Pastel", "Cozy", "Modern"]
+      },
+      {
+        id: "nord-deep-sea",
+        name: "Nord Deep Sea",
+        type: "dark",
+        desc: "Arctic frost and chilly blue stillness from Scandinavian winters.",
+        colors: {
+          base: "#171B24",
+          surface: "#1E2430",
+          card: "#242B38",
+          subtle: "#2E3440",
+          border: "#3B4252",
+          text: "#ECEFF4",
+          textMuted: "#D8DEE9",
+          accent: "#88C0D0",
+          accentFg: "#1E2430",
+          secondary: "#81A1C1",
+          success: "#A3BE8C"
+        },
+        tags: ["Arctic", "Minimal", "Slate"]
+      },
+      {
+        id: "solarized-abyss",
+        name: "Solarized Abyss",
+        type: "dark",
+        desc: "Deep ocean cyan-teal foundation with precision solar contrast.",
+        colors: {
+          base: "#001B22",
+          surface: "#002B36",
+          card: "#073642",
+          subtle: "#0D4857",
+          border: "#135C6E",
+          text: "#FDF6E3",
+          textMuted: "#93A1A1",
+          accent: "#2AA198",
+          accentFg: "#002B36",
+          secondary: "#B58900",
+          success: "#859900"
+        },
+        tags: ["Teal", "Classic", "Solar"]
+      },
+      {
+        id: "monokai-pro",
+        name: "Monokai Pro",
+        type: "dark",
+        desc: "High-focus dark charcoal canvas with sharp electric amber pops.",
+        colors: {
+          base: "#141315",
+          surface: "#1D1C1F",
+          card: "#262429",
+          subtle: "#343238",
+          border: "#4A4750",
+          text: "#FCFCFA",
+          textMuted: "#A09E9F",
+          accent: "#FFD866",
+          accentFg: "#19181A",
+          secondary: "#FF6188",
+          success: "#A9DC76"
+        },
+        tags: ["Code", "Contrast", "Amber"]
+      },
+      {
+        id: "midnight-gold",
+        name: "Midnight Luxury",
+        type: "dark",
+        desc: "Ultra-premium onyx and brushed champagne gold for bespoke fintech.",
+        colors: {
+          base: "#08090C",
+          surface: "#101217",
+          card: "#171A21",
+          subtle: "#222631",
+          border: "#33394A",
+          text: "#F9FAFB",
+          textMuted: "#9CA3AF",
+          accent: "#F59E0B",
+          accentFg: "#08090C",
+          secondary: "#D97706",
+          success: "#10B981"
+        },
+        tags: ["Luxury", "Gold", "Fintech"]
+      },
+      {
+        id: "blood-moon",
+        name: "Blood Moon",
+        type: "dark",
+        desc: "Volcanic obsidian and incandescent scarlet eclipse energy.",
+        colors: {
+          base: "#0A0304",
+          surface: "#150709",
+          card: "#210B0F",
+          subtle: "#331218",
+          border: "#541C26",
+          text: "#FEE2E2",
+          textMuted: "#FCA5A5",
+          accent: "#EF4444",
+          accentFg: "#FFFFFF",
+          secondary: "#F97316",
+          success: "#34D399"
+        },
+        tags: ["Aggressive", "Crimson", "Ember"]
+      },
+
+      /* --- 10 LIGHT THEMES --- */
+      {
+        id: "nordic-frost",
+        name: "Nordic Frost",
+        type: "light",
+        desc: "Crisp architectural white with slate shadows and serene glacier cyan.",
+        colors: {
+          base: "#F4F7FB",
+          surface: "#FFFFFF",
+          card: "#FFFFFF",
+          subtle: "#EBF1F7",
+          border: "#D7E2EE",
+          text: "#0F172A",
+          textMuted: "#64748B",
+          accent: "#0284C7",
+          accentFg: "#FFFFFF",
+          secondary: "#38BDF8",
+          success: "#10B981"
+        },
+        tags: ["Clean", "Architectural", "Cool"]
+      },
+      {
+        id: "matcha-zen",
+        name: "Matcha Zen",
+        type: "light",
+        desc: "Organic green tea warmth, unbleached cotton, and botanical serenity.",
+        colors: {
+          base: "#F2F5ED",
+          surface: "#FAFCF7",
+          card: "#FFFFFF",
+          subtle: "#E5ECE0",
+          border: "#CFDDC6",
+          text: "#1E2B1A",
+          textMuted: "#5F7457",
+          accent: "#4D7C0F",
+          accentFg: "#FFFFFF",
+          secondary: "#84CC16",
+          success: "#15803D"
+        },
+        tags: ["Botanical", "Organic", "Calm"]
+      },
+      {
+        id: "peach-sorbet",
+        name: "Peach Sorbet",
+        type: "light",
+        desc: "Warm summer gelato, pastel apricot, and joyful tangerine splash.",
+        colors: {
+          base: "#FFF7F2",
+          surface: "#FFFFFF",
+          card: "#FFF3EB",
+          subtle: "#FFE5D6",
+          border: "#FED1BA",
+          text: "#431E12",
+          textMuted: "#9C6250",
+          accent: "#F97316",
+          accentFg: "#FFFFFF",
+          secondary: "#FB7185",
+          success: "#10B981"
+        },
+        tags: ["Pastel", "Summer", "Warm"]
+      },
+      {
+        id: "tuscan-paper",
+        name: "Editorial Parchment",
+        type: "light",
+        desc: "Aged Italian rag paper, sepia typography, and rich terracotta wine.",
+        colors: {
+          base: "#F9F6F0",
+          surface: "#FFFFFF",
+          card: "#F4EEE2",
+          subtle: "#EBE3D3",
+          border: "#DBCDB7",
+          text: "#29221C",
+          textMuted: "#7A6858",
+          accent: "#9A3412",
+          accentFg: "#FFFFFF",
+          secondary: "#C2410C",
+          success: "#15803D"
+        },
+        tags: ["Editorial", "Sepia", "Books"]
+      },
+      {
+        id: "cyber-kawaii",
+        name: "Cyber Kawaii",
+        type: "light",
+        desc: "Playful bubblegum sweetness meets electric arcade vaporware.",
+        colors: {
+          base: "#FFF5FB",
+          surface: "#FFFFFF",
+          card: "#FFF0F8",
+          subtle: "#FFE0F3",
+          border: "#FBCFE8",
+          text: "#3B112D",
+          textMuted: "#9D4B81",
+          accent: "#EC4899",
+          accentFg: "#FFFFFF",
+          secondary: "#8B5CF6",
+          success: "#10B981"
+        },
+        tags: ["Anime", "Cute", "Electric"]
+      },
+      {
+        id: "ocean-breeze",
+        name: "Ocean Breeze",
+        type: "light",
+        desc: "Sunlit coastal shores, crystalline shallow water, and nautical depth.",
+        colors: {
+          base: "#EFF9FE",
+          surface: "#FFFFFF",
+          card: "#F4FAFF",
+          subtle: "#E0F2FE",
+          border: "#BAE6FD",
+          text: "#082F49",
+          textMuted: "#0369A1",
+          accent: "#0EA5E9",
+          accentFg: "#FFFFFF",
+          secondary: "#0284C7",
+          success: "#14B8A6"
+        },
+        tags: ["Marine", "Sky", "Refreshing"]
+      },
+      {
+        id: "lavender-mist",
+        name: "Lavender Mist",
+        type: "light",
+        desc: "Morning lilac fields, subtle violet air, and meditative calmness.",
+        colors: {
+          base: "#FAF7FF",
+          surface: "#FFFFFF",
+          card: "#F6F1FE",
+          subtle: "#EFE6FD",
+          border: "#E0D1FC",
+          text: "#28124D",
+          textMuted: "#795E9E",
+          accent: "#8B5CF6",
+          accentFg: "#FFFFFF",
+          secondary: "#A855F7",
+          success: "#10B981"
+        },
+        tags: ["Violet", "Calm", "Floral"]
+      },
+      {
+        id: "desert-dune",
+        name: "Desert Dune",
+        type: "light",
+        desc: "Golden sand drifts, warm baked terracotta, and canyon sunshine.",
+        colors: {
+          base: "#FAF7F2",
+          surface: "#FFFFFF",
+          card: "#F6F0E6",
+          subtle: "#EDE3D4",
+          border: "#DDD0BD",
+          text: "#3A2A1A",
+          textMuted: "#876D55",
+          accent: "#D97706",
+          accentFg: "#FFFFFF",
+          secondary: "#EA580C",
+          success: "#15803D"
+        },
+        tags: ["Earthy", "Sand", "Natural"]
+      },
+      {
+        id: "neo-brutalist",
+        name: "Brutalist Canary",
+        type: "light",
+        desc: "High contrast unapologetic yellow, heavy ink black, and raw attitude.",
+        colors: {
+          base: "#FEFCE8",
+          surface: "#FFFFFF",
+          card: "#FEF08A",
+          subtle: "#FDE047",
+          border: "#000000",
+          text: "#000000",
+          textMuted: "#525252",
+          accent: "#000000",
+          accentFg: "#FEF08A",
+          secondary: "#E11D48",
+          success: "#16A34A"
+        },
+        tags: ["Brutalist", "High-Contrast", "Bold"]
+      },
+      {
+        id: "swiss-clean",
+        name: "Swiss International",
+        type: "light",
+        desc: "1957 typography purity, strict neutral grid, and iconic signal red.",
+        colors: {
+          base: "#FFFFFF",
+          surface: "#F8F8F9",
+          card: "#F1F2F4",
+          subtle: "#E5E7EB",
+          border: "#D1D5DB",
+          text: "#111827",
+          textMuted: "#4B5563",
+          accent: "#E11D48",
+          accentFg: "#FFFFFF",
+          secondary: "#111827",
+          success: "#059669"
+        },
+        tags: ["Helvetica", "Purity", "Design"]
+      }
+    ];
+
+    /* =====================================================================
+       STATE & AUDIO ENGINE
+    ===================================================================== */
+    let activeTheme = themes[0];
+    let currentFilter = "all";
+    let audioEnabled = true;
+    let audioCtx = null;
+
+    // Web Audio Synthesizer for tactile feedback
+    function playBeep(freq = 600, duration = 0.05, type = "sine") {
+      if (!audioEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById("soundIcon").innerText = audioEnabled ? "🔊" : "🔇";
+      if (audioEnabled) playBeep(880, 0.08);
+    }
+
+    /* =====================================================================
+       THEME ENGINE
+    ===================================================================== */
+    function applyTheme(theme, triggerSound = true) {
+      activeTheme = theme;
+      const root = document.documentElement;
+      const c = theme.colors;
+
+      // Update Root CSS custom properties
+      root.style.setProperty('--bg-base', c.base);
+      root.style.setProperty('--bg-surface', c.surface);
+      root.style.setProperty('--bg-card', c.card);
+      root.style.setProperty('--bg-subtle', c.subtle);
+      root.style.setProperty('--border', c.border);
+      root.style.setProperty('--text-main', c.text);
+      root.style.setProperty('--text-muted', c.textMuted);
+      root.style.setProperty('--accent', c.accent);
+      root.style.setProperty('--accent-hover', c.accent);
+      root.style.setProperty('--accent-fg', c.accentFg);
+      root.style.setProperty('--secondary', c.secondary);
+      root.style.setProperty('--success', c.success);
+
+      // Update Hero display
+      document.getElementById("currentThemeName").innerText = theme.name;
+      document.getElementById("currentThemeDesc").innerText = theme.desc;
+      const badge = document.getElementById("currentThemeBadge");
+      badge.innerText = `${theme.type.toUpperCase()}`;
+      
+      // Update JSON preview
+      document.getElementById("jsonThemeName").innerText = `"${theme.id}"`;
+      document.getElementById("jsonThemeMode").innerText = `"${theme.type}"`;
+
+      // Render Active Swatches
+      const swatchList = document.getElementById("swatchList");
+      swatchList.innerHTML = [c.base, c.card, c.border, c.accent, c.secondary].map(hex => `
+        <div class="group relative">
+          <div class="w-6 h-6 rounded-lg border border-black/20 shadow-sm transition hover:scale-125" style="background-color: ${hex}"></div>
+          <span class="absolute bottom-8 left-1/2 -translate-x-1/2 bg-black text-white text-[10px] font-mono px-1.5 py-0.5 rounded opacity-0 group-hover:opacity-100 transition pointer-events-none">${hex}</span>
+        </div>
+      `).join('');
+
+      renderThemes();
+      if (triggerSound) playBeep(440, 0.06, 'triangle');
+    }
+
+    function randomTheme() {
+      const idx = Math.floor(Math.random() * themes.length);
+      applyTheme(themes[idx]);
+      playBeep(750, 0.1, 'sine');
+    }
+
+    /* =====================================================================
+       THEME LIBRARY RENDERING & FILTERING
+    ===================================================================== */
+    function setFilter(type) {
+      currentFilter = type;
+      playBeep(520, 0.04);
+      ['All', 'Dark', 'Light'].forEach(name => {
+        const btn = document.getElementById('filter' + name);
+        if (name.toLowerCase() === type) {
+          btn.className = "px-2.5 py-1 rounded-lg theme-accent-bg transition shadow-sm";
+        } else {
+          btn.className = "px-2.5 py-1 rounded-lg theme-text-muted hover:theme-text-main transition";
+        }
+      });
+      renderThemes();
+    }
+
+    function handleSearch() {
+      renderThemes();
+    }
+
+    function renderThemes() {
+      const container = document.getElementById("themeGrid");
+      const search = document.getElementById("searchInput").value.toLowerCase();
+
+      const filtered = themes.filter(t => {
+        const matchesType = currentFilter === 'all' || t.type === currentFilter;
+        const matchesSearch = t.name.toLowerCase().includes(search) || 
+                              t.desc.toLowerCase().includes(search) ||
+                              t.tags.some(tag => tag.toLowerCase().includes(search));
+        return matchesType && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center text-xs theme-text-muted">
+            No themes match your criteria. Try another search.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(theme => {
+        const isActive = activeTheme.id === theme.id;
+        return `
+          <div onclick="selectTheme('${theme.id}')" 
+               class="cursor-pointer rounded-xl p-3.5 border transition-all duration-200 group relative
+               ${isActive 
+                 ? 'theme-card border-2 theme-accent-border shadow-lg scale-[1.01]' 
+                 : 'theme-surface theme-border hover:theme-card hover:border-current'}">
+            
+            <div class="flex items-center justify-between gap-3 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full ${theme.type === 'dark' ? 'bg-indigo-500' : 'bg-amber-400'}"></span>
+                <h4 class="text-xs font-bold theme-text-main group-hover:theme-accent-color transition">${theme.name}</h4>
+                <span class="text-[10px] font-mono uppercase px-1.5 py-0.2 rounded border theme-border theme-text-muted">${theme.type}</span>
+              </div>
+              
+              ${isActive ? `
+                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full theme-accent-bg">
+                  Active
+                </span>
+              ` : `
+                <span class="text-xs opacity-0 group-hover:opacity-100 theme-accent-color transition font-bold">Apply →</span>
+              `}
+            </div>
+
+            <p class="text-[11px] theme-text-muted line-clamp-1 mb-3">${theme.desc}</p>
+
+            <!-- Color Palette Strips -->
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="w-4 h-4 rounded-full border border-black/10" style="background-color: ${theme.colors.base}"></span>
+                <span class="w-4 h-4 rounded-full border border-black/10" style="background-color: ${theme.colors.card}"></span>
+                <span class="w-4 h-4 rounded-full border border-black/10" style="background-color: ${theme.colors.border}"></span>
+                <span class="w-4 h-4 rounded-full border border-black/10" style="background-color: ${theme.colors.accent}"></span>
+                <span class="w-4 h-4 rounded-full border border-black/10" style="background-color: ${theme.colors.secondary}"></span>
+              </div>
+              
+              <!-- Tags -->
+              <div class="flex gap-1">
+                ${theme.tags.slice(0, 2).map(tag => `
+                  <span class="text-[9px] font-mono px-1.5 py-0.5 rounded theme-subtle theme-text-muted">${tag}</span>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectTheme(id) {
+      const theme = themes.find(t => t.id === id);
+      if (theme) applyTheme(theme);
+    }
+
+    /* =====================================================================
+       EXPORT MODAL & CODE GENERATOR
+    ===================================================================== */
+    let currentCodeTab = 'css';
+
+    function openExportModal() {
+      playBeep(600, 0.05);
+      document.getElementById("exportModal").classList.remove("hidden");
+      document.getElementById("exportModal").classList.add("flex");
+      document.getElementById("modalThemeSubtitle").innerText = `Palette: ${activeTheme.name} (${activeTheme.type})`;
+      updateCodeBlock();
+    }
+
+    function closeExportModal() {
+      document.getElementById("exportModal").classList.add("hidden");
+      document.getElementById("exportModal").classList.remove("flex");
+    }
+
+    function switchCodeTab(tab) {
+      currentCodeTab = tab;
+      playBeep(500, 0.04);
+      if (tab === 'css') {
+        document.getElementById('cssTabBtn').className = "px-3 py-1.5 rounded-lg text-xs font-bold theme-accent-bg";
+        document.getElementById('twTabBtn').className = "px-3 py-1.5 rounded-lg text-xs font-bold theme-subtle border theme-border theme-text-muted hover:theme-text-main";
+      } else {
+        document.getElementById('twTabBtn').className = "px-3 py-1.5 rounded-lg text-xs font-bold theme-accent-bg";
+        document.getElementById('cssTabBtn').className = "px-3 py-1.5 rounded-lg text-xs font-bold theme-subtle border theme-border theme-text-muted hover:theme-text-main";
+      }
+      updateCodeBlock();
+    }
+
+    function updateCodeBlock() {
+      const c = activeTheme.colors;
+      const codeBlock = document.getElementById("exportCodeBlock");
+
+      if (currentCodeTab === 'css') {
+        codeBlock.innerText = `/* ${activeTheme.name} (${activeTheme.type}) */
+:root {
+  --bg-base: ${c.base};
+  --bg-surface: ${c.surface};
+  --bg-card: ${c.card};
+  --bg-subtle: ${c.subtle};
+  --border: ${c.border};
+  --text-main: ${c.text};
+  --text-muted: ${c.textMuted};
+  --accent: ${c.accent};
+  --accent-fg: ${c.accentFg};
+  --secondary: ${c.secondary};
+  --success: ${c.success};
+}`;
+      } else {
+        codeBlock.innerText = `// tailwind.config.js
+module.exports = {
+  theme: {
+    extend: {
+      colors: {
+        theme: {
+          base: '${c.base}',
+          surface: '${c.surface}',
+          card: '${c.card}',
+          subtle: '${c.subtle}',
+          border: '${c.border}',
+          main: '${c.text}',
+          muted: '${c.textMuted}',
+          accent: '${c.accent}',
+          'accent-fg': '${c.accentFg}',
+          secondary: '${c.secondary}',
+        }
+      }
+    }
+  }
+}`;
+      }
+    }
+
+    function copyExportCode() {
+      const text = document.getElementById("exportCodeBlock").innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        playBeep(900, 0.1);
+        const btnText = document.getElementById("copyBtnText");
+        btnText.innerText = "Copied! ✓";
+        setTimeout(() => { btnText.innerText = "Copy Code"; }, 2000);
+      });
+    }
+
+    // Keyboard Shortcuts (Space for random theme, Esc to close modal)
+    window.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        randomTheme();
+      } else if (e.code === 'Escape') {
+        closeExportModal();
+      }
+    });
+
+    // Initialize App
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme(themes[0], false);
+      renderThemes();
+    });
+  </script>
+</body>
+</html>

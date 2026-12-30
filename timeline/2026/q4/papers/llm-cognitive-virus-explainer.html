@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LLMs as a Cognitive Virus - Visual Explainer</title>
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+  canvas { display: block; width: 100%; }
+  input[type=range] { accent-color: #1d4ed8; width: 100%; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+<header class="bg-white border-b border-slate-200">
+  <div class="max-w-6xl mx-auto px-5 py-8">
+    <p class="text-xs font-semibold tracking-widest text-blue-700 uppercase">Visual explainer &middot; arXiv:2609.03344</p>
+    <h1 class="mt-2 text-3xl md:text-4xl font-bold text-slate-900">Large-Language Models as a Cognitive Virus</h1>
+    <p class="mt-3 max-w-3xl text-slate-600">
+      Solé, Ruffini, Castaldo, Tuccio, Seoane, de Domenico, Elena, Krakauer and Levin (preprint, Sept 2026).
+      The paper borrows epidemic models to ask how populations drift from using an LLM as a tool to depending on it,
+      and why that drift can be sudden and hard to reverse.
+    </p>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-5 py-10 space-y-12">
+
+  <!-- 1. Three groups -->
+  <section>
+    <h2 class="text-2xl font-semibold text-slate-900">1. Three groups of people</h2>
+    <p class="mt-2 text-slate-600 max-w-3xl">Every person in the population sits in exactly one state. The fractions always add up to 1 (N + l + L = 1).</p>
+
+    <div class="mt-6 grid gap-4 md:grid-cols-3">
+      <div class="rounded-2xl bg-white border-l-4 border-blue-600 p-5 shadow-sm">
+        <div class="flex items-baseline gap-2"><span class="text-3xl font-bold text-blue-700">N</span><span class="font-semibold">No LLM use</span></div>
+        <p class="mt-2 text-sm text-slate-600">Little or no LLM use. Cognition is spread across the brain, books, search and other people.</p>
+        <p class="mt-3 text-xs text-slate-500">Competence when no tool is present: <b>1.0</b></p>
+      </div>
+      <div class="rounded-2xl bg-white border-l-4 border-emerald-600 p-5 shadow-sm">
+        <div class="flex items-baseline gap-2"><span class="text-3xl font-bold text-emerald-700">l</span><span class="font-semibold">Little LLM use</span></div>
+        <p class="mt-2 text-sm text-slate-600">Uses the LLM regularly but still reads, writes, checks answers and keeps other sources.</p>
+        <p class="mt-3 text-xs text-slate-500">Competence when no tool is present: <b>0.5</b></p>
+      </div>
+      <div class="rounded-2xl bg-white border-l-4 border-red-600 p-5 shadow-sm">
+        <div class="flex items-baseline gap-2"><span class="text-3xl font-bold text-red-700">L</span><span class="font-semibold">LLM use</span></div>
+        <p class="mt-2 text-sm text-slate-600">The LLM has replaced the underlying skill. Work and information flow through one interface.</p>
+        <p class="mt-3 text-xs text-slate-500">Competence when no tool is present: <b>0.1</b></p>
+      </div>
+    </div>
+
+    <div class="mt-6 rounded-2xl bg-white border border-slate-200 p-5">
+      <h3 class="font-semibold text-slate-900">How people move between groups</h3>
+      <div class="mt-4 grid gap-3 text-sm md:grid-cols-2">
+        <div class="flex gap-3"><span class="font-mono font-bold text-slate-900 w-14">N &rarr; l</span><span class="text-slate-600"><b>k(N→l)</b>: adoption pressure from peers, schools, workplaces and platforms.</span></div>
+        <div class="flex gap-3"><span class="font-mono font-bold text-slate-900 w-14">l &rarr; N</span><span class="text-slate-600"><b>k(l→N)</b>: people drop the tool and go back to unaided work.</span></div>
+        <div class="flex gap-3"><span class="font-mono font-bold text-slate-900 w-14">l &rarr; L</span><span class="text-slate-600"><b>k(l→L)</b>: regular use turns into dependence.</span></div>
+        <div class="flex gap-3"><span class="font-mono font-bold text-slate-900 w-14">L &rarr; l</span><span class="text-slate-600"><b>k(L→l)</b>: recovery through training, verification or deliberate unaided practice.</span></div>
+        <div class="flex gap-3 md:col-span-2"><span class="font-mono font-bold text-slate-900 w-14">C(N,l)</span><span class="text-slate-600">Collective reinforcement: the more people think independently, the more norms reward it. This makes the N-group self-protecting, and the same effect makes the loss of autonomy self-reinforcing once it starts.</span></div>
+      </div>
+      <pre class="mt-5 overflow-x-auto rounded-xl bg-slate-900 text-slate-100 text-sm p-4 leading-relaxed"><code>dN/dt = -k(N→l)Nl + k(l→N)l + C(N,l)N&sup2;l
+dl/dt =  k(N→l)Nl - (k(l→L)+k(l→N))l + k(L→l)L - C(N,l)N&sup2;l
+dL/dt =  k(l→L)l - k(L→l)L</code></pre>
+    </div>
+  </section>
+
+  <!-- 2. Simulator -->
+  <section>
+    <h2 class="text-2xl font-semibold text-slate-900">2. Simulation: how the groups evolve over time</h2>
+    <p class="mt-2 text-slate-600 max-w-3xl">Pick a scenario or move the sliders. The chart shows the share of each group over time, and the dashed line shows average cognitive competence &langle;&Gamma;&rangle;.</p>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-[320px_1fr]">
+      <!-- Controls -->
+      <aside class="rounded-2xl bg-white border border-slate-200 p-5 space-y-5 h-fit">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Scenarios</p>
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            <button data-scn="healthy" class="scn rounded-lg border border-slate-300 px-2 py-2 text-sm hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Healthy adoption</button>
+            <button data-scn="tipping" class="scn rounded-lg border border-slate-300 px-2 py-2 text-sm hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Tipping point</button>
+            <button data-scn="stuck" class="scn rounded-lg border border-slate-300 px-2 py-2 text-sm hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Stuck in dependence</button>
+            <button data-scn="immune" class="scn rounded-lg border border-slate-300 px-2 py-2 text-sm hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Immunized</button>
+          </div>
+          <p id="scnText" class="mt-2 text-xs text-slate-500 min-h-[2.5rem]"></p>
+        </div>
+
+        <div>
+          <label for="init" class="text-xs font-semibold uppercase tracking-wider text-slate-500">Starting population</label>
+          <select id="init" class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">
+            <option value="uncoupled">Mostly no LLM use (95% N)</option>
+            <option value="dependent">Mostly LLM use (80% L)</option>
+          </select>
+        </div>
+
+        <div class="space-y-4" id="sliders"></div>
+
+        <div class="flex gap-2">
+          <button id="playBtn" class="flex-1 rounded-lg bg-blue-700 text-white px-3 py-2 text-sm font-semibold hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Run</button>
+          <button id="resetBtn" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600">Reset</button>
+        </div>
+      </aside>
+
+      <!-- Charts -->
+      <div class="space-y-6">
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div class="rounded-xl bg-white border border-slate-200 p-3"><p class="text-xs text-slate-500">N: no LLM use</p><p id="sU" class="text-xl font-bold text-blue-700">-</p></div>
+          <div class="rounded-xl bg-white border border-slate-200 p-3"><p class="text-xs text-slate-500">l: little LLM use</p><p id="sC" class="text-xl font-bold text-emerald-700">-</p></div>
+          <div class="rounded-xl bg-white border border-slate-200 p-3"><p class="text-xs text-slate-500">L: LLM use</p><p id="sD" class="text-xl font-bold text-red-700">-</p></div>
+          <div class="rounded-xl bg-white border border-slate-200 p-3"><p class="text-xs text-slate-500">Competence &langle;&Gamma;&rangle;</p><p id="sG" class="text-xl font-bold text-slate-900">-</p></div>
+          <div class="rounded-xl bg-white border border-slate-200 p-3"><p class="text-xs text-slate-500">Time</p><p id="sT" class="text-xl font-bold text-slate-900">0</p></div>
+        </div>
+        <p id="regime" class="rounded-xl px-4 py-3 text-sm font-medium bg-slate-100 text-slate-700">&nbsp;</p>
+
+        <div class="rounded-2xl bg-white border border-slate-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="font-semibold text-slate-900">Population shares over time</h3>
+            <div class="flex flex-wrap gap-4 text-xs text-slate-600">
+              <span><i class="inline-block w-3 h-3 rounded-sm bg-blue-600 align-middle"></i> N: no LLM use</span>
+              <span><i class="inline-block w-3 h-3 rounded-sm bg-emerald-600 align-middle"></i> l: little LLM use</span>
+              <span><i class="inline-block w-3 h-3 rounded-sm bg-red-600 align-middle"></i> L: LLM use</span>
+              <span><i class="inline-block w-3 h-3 rounded-sm border-t-2 border-dashed border-slate-900 align-middle"></i> &langle;&Gamma;&rangle;</span>
+            </div>
+          </div>
+          <canvas id="cvTS" class="h-72"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Tipping and hysteresis -->
+  <section>
+    <h2 class="text-2xl font-semibold text-slate-900">3. Tipping points and hysteresis</h2>
+    <p class="mt-2 text-slate-600 max-w-3xl">
+      Slowly raise the adoption pressure k(N→l) (solid line) and the population stays autonomous, then drops suddenly.
+      Slowly lower it again (dashed line) and the population stays dependent until k(N→l) is much lower. The gap between the two paths is <b>hysteresis</b>.
+      The chart updates with the sliders in section 2.
+    </p>
+    <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]">
+      <div class="rounded-2xl bg-white border border-slate-200 p-4">
+        <div class="flex flex-wrap gap-4 text-xs text-slate-600 mb-2">
+          <span><i class="inline-block w-4 border-t-2 border-blue-700 align-middle"></i> sweep up</span>
+          <span><i class="inline-block w-4 border-t-2 border-dashed border-orange-600 align-middle"></i> sweep down</span>
+          <span><i class="inline-block w-2 h-2 rounded-full bg-slate-900 align-middle"></i> current simulation</span>
+        </div>
+        <canvas id="cvBif" class="h-80"></canvas>
+      </div>
+      <div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-4 text-sm">
+        <div>
+          <p class="text-xs uppercase tracking-wider text-slate-500">Tipping points (measured here)</p>
+          <p class="mt-1">Tipping up (autonomy lost): <b id="lTC" class="font-mono">-</b></p>
+          <p>Return on the way down: <b id="lSN" class="font-mono">-</b></p>
+          <p id="bistText" class="mt-2 text-slate-600"></p>
+          <p class="mt-2 text-xs text-slate-500">Paper's stated formulas: <span id="paperF" class="font-mono"></span></p>
+        </div>
+        <div>
+          <p class="text-xs uppercase tracking-wider text-slate-500">Reading the curve</p>
+          <ul class="mt-1 list-disc pl-5 space-y-1 text-slate-600">
+            <li>Left of the tipping point, autonomy is the only stable state.</li>
+            <li>Inside the shaded window, both states are stable. History decides which one you are in.</li>
+            <li>Right of it, only dependence is stable.</li>
+          </ul>
+        </div>
+        <div>
+          <p class="text-xs uppercase tracking-wider text-slate-500">Prevention vs. reversal</p>
+          <p class="mt-1 text-slate-600">Stopping the spread early is much cheaper than undoing lock-in. Once the population has tipped, pressure must fall to the lower threshold before autonomy returns.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Interventions -->
+  <section>
+    <h2 class="text-2xl font-semibold text-slate-900">4. What the model says about intervention</h2>
+    <div class="mt-6 grid gap-4 md:grid-cols-2">
+      <div class="rounded-2xl bg-white border border-slate-200 p-5">
+        <h3 class="font-semibold">Change the tipping points</h3>
+        <p class="mt-2 text-sm text-slate-600">Lower k(N→l) (limit automatic adoption), raise k(l→N) (make it easy to return to unaided work), or raise k(l→N)/C(N,l) (protected unaided tasks, deliberate breaks). When k(l→N) &ge; C(N,l), the bistable window disappears and the transition becomes gradual.</p>
+      </div>
+      <div class="rounded-2xl bg-white border border-slate-200 p-5">
+        <h3 class="font-semibold">Change how people use it</h3>
+        <p class="mt-2 text-sm text-slate-600">Lower k(l→L) or raise k(L→l) (verification, metacognitive training, active-reasoning task design). They shrink the LLM-use share (L/(l+L) = k(l→L)/(k(l→L)+k(L→l)) at equilibrium) and raise average competence. Lower k(l→L) or raise k(L→l) and watch &langle;&Gamma;&rangle; rise.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Caveats -->
+  <section class="rounded-2xl bg-amber-50 border border-amber-200 p-6">
+    <h2 class="text-lg font-semibold text-amber-900">How to read this simulation</h2>
+    <ul class="mt-3 list-disc pl-5 space-y-2 text-sm text-amber-900">
+      <li>This is a <b>mean-field, illustrative model</b>. It shows the mechanisms the paper describes, not a forecast for real populations.</li>
+      <li>Competence values (1, 0.5, 0.1) are the paper's illustrative choices and are not measured quantities.</li>
+      <li>The paper states tipping points as tip threshold = k(l→N) + C(N,l) = 0.50 and return threshold = 2&radic;(C(N,l)&middot;k(l→N)) = 0.40 for k(l→N) = 0.1 and C(N,l) = 0.4. The equations as printed in the paper's HTML version give tipping near 0.72 and return near 0.36 with the same parameters, because the k(l→L) term also enters the autonomy stability. The simulator follows the printed equations and reports the thresholds it measures. The formula values are shown for comparison. The discrepancy may be a typo in the preprint or in the version I read.</li>
+      <li>The text does not state k(l→L) and k(L→l). The defaults (k(l→L) = 0.2, k(L→l) = 0.1) are chosen to reproduce the paper's reported average competence of 7/30 (about 0.233) in the coupled state.</li>
+      <li>The paper's authors say the model "does not identify any single entity as the viral analogue." It describes host states, not the spread of a specific piece of software.</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="max-w-6xl mx-auto px-5 py-8 text-xs text-slate-500">
+  Source: Solé et al., &ldquo;Large-Language Models as a Cognitive Virus&rdquo;, arXiv:2609.03344 (CC BY-NC-SA 4.0).
+  <a class="underline" href="https://arxiv.org/abs/2609.03344">arxiv.org/abs/2609.03344</a>
+</footer>
+
+<script>
+(() => {
+  // ---------- Model parameters ----------
+  const PARAMS = [
+    { key: 'lam', label: 'k(N→l)  adoption pressure', min: 0, max: 0.8, step: 0.01, val: 0.3 },
+    { key: 'rho', label: 'k(l→N)  return to no use', min: 0.01, max: 0.8, step: 0.01, val: 0.1 },
+    { key: 'kap', label: 'C(N,l)  collective reinforcement', min: 0.05, max: 0.8, step: 0.01, val: 0.4 },
+    { key: 'mu',  label: 'k(l→L)  dependence', min: 0, max: 1, step: 0.01, val: 0.2 },
+    { key: 'sig', label: 'k(L→l)  recovery', min: 0.01, max: 1, step: 0.01, val: 0.1 },
+  ];
+  const GAMMA = { U: 1.0, C: 0.5, D: 0.1 };
+  const INIT = {
+    uncoupled: { U: 0.95, C: 0.05, D: 0.0 },
+    dependent: { U: 0.1, C: 0.1, D: 0.8 },
+  };
+  const SCENARIOS = {
+    healthy:  { p: { lam: 0.30, rho: 0.10, kap: 0.40, mu: 0.20, sig: 0.10 }, init: 'uncoupled',
+                text: 'Adoption stays below the tipping point. Most people stay autonomous.' },
+    tipping:  { p: { lam: 0.80, rho: 0.10, kap: 0.40, mu: 0.20, sig: 0.10 }, init: 'uncoupled',
+                text: 'Adoption pressure is above the tipping point (between 0.70 and 0.75 with these settings). Dependence runs away.' },
+    stuck:    { p: { lam: 0.50, rho: 0.10, kap: 0.40, mu: 0.20, sig: 0.10 }, init: 'dependent',
+                text: 'Starting from dependence, the population stays there at k(N→l) = 0.50, far below the tipping point. Recovery needs k(N→l) to fall to about 0.35 to 0.40.' },
+    immune:   { p: { lam: 0.80, rho: 0.45, kap: 0.40, mu: 0.20, sig: 0.10 }, init: 'uncoupled',
+                text: 'Easy return to unaided work (k(l→N) ≥ C(N,l)) removes the bistable window, so the same pressure no longer tips the population.' },
+  };
+  const DT = 0.1, T_END = 400, STEPS_PER_FRAME = 6;
+  const P = {}; PARAMS.forEach(p => P[p.key] = p.val);
+
+  // ---------- Dynamics ----------
+  function deriv(s, p) {
+    const { U, C, D } = s;
+    const inc = p.lam * U * C;
+    const coop = p.kap * U * U * C;
+    return {
+      U: -inc + p.rho * C + coop,
+      C: inc - (p.mu + p.rho) * C + p.sig * D - coop,
+      D: p.mu * C - p.sig * D,
+    };
+  }
+  function shift(s, k, f) { return { U: s.U + f * k.U, C: s.C + f * k.C, D: s.D + f * k.D }; }
+  function normalize(s) {
+    const u = Math.max(0, s.U), c = Math.max(0, s.C), d = Math.max(0, s.D);
+    const sum = u + c + d || 1;
+    return { U: u / sum, C: c / sum, D: d / sum };
+  }
+  function rk4(s, p, h) {
+    const k1 = deriv(s, p);
+    const k2 = deriv(shift(s, k1, h / 2), p);
+    const k3 = deriv(shift(s, k2, h / 2), p);
+    const k4 = deriv(shift(s, k3, h), p);
+    return normalize({
+      U: s.U + h / 6 * (k1.U + 2 * k2.U + 2 * k3.U + k4.U),
+      C: s.C + h / 6 * (k1.C + 2 * k2.C + 2 * k3.C + k4.C),
+      D: s.D + h / 6 * (k1.D + 2 * k2.D + 2 * k3.D + k4.D),
+    });
+  }
+  const gam = s => GAMMA.U * s.U + GAMMA.C * s.C + GAMMA.D * s.D;
+
+  // ---------- Simulation state ----------
+  let s, t, hist, running = false;
+  function resetSim() {
+    s = { ...INIT[document.getElementById('init').value] };
+    t = 0;
+    hist = { t: [], U: [], C: [], D: [], G: [] };
+    push();
+    running = false;
+    setPlayLabel();
+    drawTS();
+    updateStats();
+  }
+  function push() {
+    hist.t.push(t); hist.U.push(s.U); hist.C.push(s.C); hist.D.push(s.D); hist.G.push(gam(s));
+  }
+  function frame() {
+    if (running) {
+      for (let i = 0; i < STEPS_PER_FRAME && t < T_END; i++) {
+        s = rk4(s, P, DT); t += DT; push();
+      }
+      if (t >= T_END) { running = false; setPlayLabel(); }
+      drawTS(); updateStats();
+    }
+    requestAnimationFrame(frame);
+  }
+  function setPlayLabel() {
+    const b = document.getElementById('playBtn');
+    b.textContent = running ? 'Pause' : (t >= T_END ? 'Finished' : (t > 0 ? 'Resume' : 'Run'));
+  }
+
+  // ---------- Equilibria and sweep ----------
+  function equilibrate(state, p) {
+    let x = state;
+    for (let i = 0; i < 3000; i++) x = rk4(x, p, 0.5);
+    return x;
+  }
+  let sweep = { up: [], down: [] };
+  function computeSweep() {
+    const lams = [];
+    for (let l = 0; l <= 0.8001; l += 0.01) lams.push(+l.toFixed(3));
+    let x = { U: 0.999, C: 0.001, D: 0 };
+    const up = [];
+    for (const l of lams) {
+      x = equilibrate(x, { ...P, lam: l });
+      up.push({ lam: l, g: gam(x) });
+    }
+    const down = [];
+    for (const l of [...lams].reverse()) {
+      x = equilibrate(x, { ...P, lam: l });
+      down.push({ lam: l, g: gam(x) });
+    }
+    sweep = { up, down: down.reverse() };
+    measureThresholds();
+    drawBif();
+    updateThresholds();
+  }
+  let sweepTimer = null;
+  function scheduleSweep() {
+    clearTimeout(sweepTimer);
+    sweepTimer = setTimeout(computeSweep, 120);
+  }
+
+  // ---------- Thresholds ----------
+  // Measured from the printed equations (sweep). Paper formulas shown for reference.
+  let measured = { tip: null, back: null };
+  function measureThresholds() {
+    const tip = sweep.up.find(p => p.g < 0.9);
+    measured.tip = tip ? tip.lam : null;
+    let back = null;
+    if (measured.tip !== null) {
+      sweep.down.forEach(p => { if (p.g >= 0.9 && p.lam < measured.tip) back = p.lam; });
+    }
+    measured.back = back;
+  }
+  function thresholds() {
+    return { tc: P.rho + P.kap, sn: 2 * Math.sqrt(P.kap * P.rho), bistable: P.kap > P.rho };
+  }
+  function updateThresholds() {
+    const fmt = v => (v === null || v === undefined) ? 'none' : '≈ ' + v.toFixed(2);
+    const th = thresholds();
+    document.getElementById('lTC').textContent = fmt(measured.tip);
+    document.getElementById('lSN').textContent = fmt(measured.back);
+    document.getElementById('paperF').textContent =
+      `tip threshold = k(l→N) + C(N,l) = ${th.tc.toFixed(2)};  return threshold = 2√(C(N,l)·k(l→N)) = ${th.sn.toFixed(2)}`;
+    document.getElementById('bistText').textContent = (measured.tip !== null && measured.back !== null)
+      ? `Bistable window in this simulation: about ${measured.back.toFixed(2)} to ${measured.tip.toFixed(2)}. Inside it, history decides the outcome.`
+      : (measured.tip === null
+          ? 'No tipping point up to k(N→l) = 0.80 with these settings: adoption stays autonomous.'
+          : 'Tipping happens, but there is no return point within the range shown: lock-in is effectively permanent.');
+  }
+
+  // ---------- Stats ----------
+  function updateStats() {
+    const pct = v => (v * 100).toFixed(1) + '%';
+    document.getElementById('sU').textContent = pct(s.U);
+    document.getElementById('sC').textContent = pct(s.C);
+    document.getElementById('sD').textContent = pct(s.D);
+    document.getElementById('sG').textContent = gam(s).toFixed(3);
+    document.getElementById('sT').textContent = t.toFixed(1);
+    const el = document.getElementById('regime');
+    let txt, cls;
+    if (s.D > 0.5) { txt = 'Regime: dependence lock-in. Most people rely on the LLM for cognitive work.'; cls = 'bg-red-100 text-red-900'; }
+    else if (s.U > 0.5) { txt = 'Regime: autonomy. Most people are uncoupled or keep independent practice.'; cls = 'bg-blue-100 text-blue-900'; }
+    else { txt = 'Regime: transition. The population is shifting between states.'; cls = 'bg-amber-100 text-amber-900'; }
+    el.textContent = txt;
+    el.className = 'rounded-xl px-4 py-3 text-sm font-medium ' + cls;
+  }
+
+  // ---------- Canvas helpers ----------
+  function setup(cv) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    cv.width = Math.max(1, r.width * dpr);
+    cv.height = Math.max(1, r.height * dpr);
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    return { ctx, w: r.width, h: r.height };
+  }
+  function axes(ctx, pad, pw, ph, xMax, xStep, xFmt) {
+    ctx.font = '12px Inter, system-ui, sans-serif';
+    ctx.strokeStyle = '#e2e8f0'; ctx.fillStyle = '#64748b'; ctx.lineWidth = 1;
+    for (let v = 0; v <= 1.0001; v += 0.25) {
+      const y = pad.t + (1 - v) * ph;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText((v * 100).toFixed(0) + '%', pad.l - 6, y);
+    }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let v = 0; v <= xMax + 1e-9; v += xStep) {
+      const x = pad.l + (v / xMax) * pw;
+      ctx.beginPath(); ctx.moveTo(x, pad.t + ph); ctx.lineTo(x, pad.t + ph + 4); ctx.strokeStyle = '#94a3b8'; ctx.stroke();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.fillText(xFmt(v), x, pad.t + ph + 6);
+    }
+  }
+  function plotLine(ctx, pts, color, dash, width = 2.5) {
+    if (!pts.length) return;
+    ctx.save();
+    ctx.setLineDash(dash || []); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.stroke(); ctx.restore();
+  }
+
+  // ---------- Time series chart ----------
+  function drawTS() {
+    const { ctx, w, h } = setup(document.getElementById('cvTS'));
+    const pad = { l: 46, r: 14, t: 10, b: 28 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const tMax = Math.max(100, Math.ceil(t / 50) * 50);
+    axes(ctx, pad, pw, ph, tMax, tMax > 200 ? 100 : 50, v => v.toFixed(0));
+    const X = x => pad.l + (x / tMax) * pw;
+    const Y = y => pad.t + (1 - y) * ph;
+    const series = key => hist.t.map((tt, i) => [X(tt), Y(hist[key][i])]);
+    plotLine(ctx, series('U'), '#2563eb');
+    plotLine(ctx, series('C'), '#059669');
+    plotLine(ctx, series('D'), '#dc2626');
+    plotLine(ctx, series('G'), '#111827', [6, 4], 2);
+    ctx.fillStyle = '#64748b'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('time', pad.l + pw, pad.t + ph + 16);
+  }
+
+  // ---------- Bifurcation chart ----------
+  function drawBif() {
+    const { ctx, w, h } = setup(document.getElementById('cvBif'));
+    const pad = { l: 46, r: 16, t: 12, b: 30 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const LMAX = 0.8;
+    axes(ctx, pad, pw, ph, LMAX, 0.1, v => v.toFixed(1));
+    const X = l => pad.l + (l / LMAX) * pw;
+    const Y = g => pad.t + (1 - g) * ph;
+    const lines = [];
+    if (measured.tip !== null) lines.push(['tip ' + measured.tip.toFixed(2), measured.tip]);
+    if (measured.back !== null) lines.push(['return ' + measured.back.toFixed(2), measured.back]);
+    // bistable shading
+    if (measured.tip !== null && measured.back !== null) {
+      ctx.fillStyle = 'rgba(148,163,184,0.18)';
+      ctx.fillRect(X(measured.back), pad.t, X(measured.tip) - X(measured.back), ph);
+    }
+    // tipping lines
+    ctx.save();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1; ctx.fillStyle = '#334155';
+    ctx.font = '12px Inter, system-ui, sans-serif';
+    lines.forEach(([lab, v], i) => {
+      ctx.beginPath(); ctx.moveTo(X(v), pad.t); ctx.lineTo(X(v), pad.t + ph); ctx.stroke();
+      ctx.textAlign = i === 0 ? 'right' : 'left'; ctx.textBaseline = 'bottom';
+      ctx.fillText(lab, X(v) + (i === 0 ? -4 : 4), pad.t - 1);
+    });
+    ctx.restore();
+    // curves
+    plotLine(ctx, sweep.up.map(p => [X(p.lam), Y(p.g)]), '#1d4ed8', [], 2.5);
+    plotLine(ctx, sweep.down.map(p => [X(p.lam), Y(p.g)]), '#ea580c', [7, 4], 2.5);
+    // current position
+    const cx = X(P.lam), cy = Y(gam(s || INIT.uncoupled));
+    ctx.beginPath(); ctx.moveTo(cx, pad.t); ctx.lineTo(cx, pad.t + ph);
+    ctx.strokeStyle = 'rgba(15,23,42,0.35)'; ctx.lineWidth = 1; ctx.setLineDash([2, 3]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fillStyle = '#0f172a'; ctx.fill();
+    ctx.fillStyle = '#64748b'; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('adoption pressure k(N→l)', pad.l + pw, pad.t + ph + 16);
+    ctx.save(); ctx.translate(12, pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText('competence ⟨Γ⟩', 0, 0); ctx.restore();
+  }
+
+  // ---------- Controls ----------
+  const slidersEl = document.getElementById('sliders');
+  PARAMS.forEach(p => {
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+      <div class="flex justify-between text-sm">
+        <label for="s_${p.key}" class="text-slate-700">${p.label}</label>
+        <output id="o_${p.key}" class="font-mono text-slate-900">${p.val.toFixed(2)}</output>
+      </div>
+      <input id="s_${p.key}" type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${p.val}"
+        class="mt-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded" />`;
+    slidersEl.appendChild(wrap);
+    const input = wrap.querySelector('input');
+    input.addEventListener('input', () => {
+      P[p.key] = parseFloat(input.value);
+      document.getElementById('o_' + p.key).textContent = P[p.key].toFixed(2);
+      updateThresholds();
+      scheduleSweep();
+      drawTS();
+    });
+  });
+  function setSliders(p) {
+    PARAMS.forEach(d => {
+      P[d.key] = p[d.key];
+      document.getElementById('s_' + d.key).value = p[d.key];
+      document.getElementById('o_' + d.key).textContent = p[d.key].toFixed(2);
+    });
+    updateThresholds();
+  }
+
+  document.querySelectorAll('.scn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sc = SCENARIOS[btn.dataset.scn];
+      setSliders(sc.p);
+      document.getElementById('init').value = sc.init;
+      document.getElementById('scnText').textContent = sc.text;
+      resetSim();
+      computeSweep();
+    });
+  });
+  document.getElementById('playBtn').addEventListener('click', () => {
+    if (t >= T_END) resetSim();
+    running = !running;
+    setPlayLabel();
+  });
+  document.getElementById('resetBtn').addEventListener('click', resetSim);
+  document.getElementById('init').addEventListener('change', resetSim);
+  window.addEventListener('resize', () => { drawTS(); drawBif(); });
+
+  // ---------- Start ----------
+  updateThresholds();
+  resetSim();
+  computeSweep();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

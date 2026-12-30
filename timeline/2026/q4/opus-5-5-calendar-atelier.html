@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kalender Atelier</title>
+<meta name="theme-color" content="#f7f4ee" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style>
+  :root {
+    --bg:#f7f4ee; --surface:#ece5d6; --border:#d9cfba; --text:#2b2a26;
+    --muted:#5f5a4e; --accent:#9a4517; --on:#ffffff; --alt:#3d6a58;
+  }
+  html, body { background: var(--bg); color: var(--text); }
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .f-display { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+  .f-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .outline-text { color: transparent; -webkit-text-stroke: 1.5px var(--text); }
+  .outline-faint { color: transparent; -webkit-text-stroke: 1px var(--border); }
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .vertical { writing-mode: vertical-rl; transform: rotate(180deg); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::selection { background: var(--accent); color: var(--on); }
+  input, select { color-scheme: inherit; }
+  input[type="radio"] { accent-color: var(--accent); }
+
+  /* event chips: tinted from the theme so contrast holds in every palette */
+  .chip { background: color-mix(in oklab, var(--c) 20%, var(--surface)); border-left: 3px solid var(--c); color: var(--text); }
+  .dot { background: var(--c); }
+
+  /* calendar cells */
+  .cell { transition: background-color .2s, color .2s; }
+  .cell[aria-selected="true"] { background: var(--text); color: var(--bg); }
+  .cell[aria-selected="true"] .num { color: var(--bg); }
+  .cell[aria-selected="true"] .chip { box-shadow: 0 0 0 1px var(--bg); }
+  .cell:not([aria-selected="true"]):hover { background: color-mix(in oklab, var(--accent) 7%, var(--bg)); }
+  .today-ring { position:absolute; inset:-6px; border-radius:9999px; border:1.5px dashed var(--accent); animation: spin 14s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .slide-next { animation: slideN .38s cubic-bezier(.2,.8,.2,1); }
+  .slide-prev { animation: slideP .38s cubic-bezier(.2,.8,.2,1); }
+  @keyframes slideN { from { opacity:0; transform: translateX(24px); } }
+  @keyframes slideP { from { opacity:0; transform: translateX(-24px); } }
+  .rise { animation: rise .45s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes rise { from { opacity:0; transform: translateY(14px); } }
+
+  ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+  html.fading, html.fading * { transition: background-color .45s, color .45s, border-color .45s !important; }
+
+  dialog::backdrop { background: rgb(0 0 0 / .45); backdrop-filter: blur(4px); }
+  dialog[open] { animation: rise .25s cubic-bezier(.2,.8,.2,1); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body class="min-h-screen antialiased">
+<div class="grain pointer-events-none fixed inset-0 z-[80] opacity-[.05]" aria-hidden="true"></div>
+
+<!-- Giant background year -->
+<div id="bgYear" class="f-display outline-faint pointer-events-none fixed -bottom-16 -right-8 z-0 select-none text-[34vw] font-black italic leading-none lg:text-[22vw]" aria-hidden="true">2026</div>
+
+<div class="relative z-10 mx-auto flex min-h-screen max-w-[1440px] flex-col px-4 pb-8 md:px-8">
+
+  <!-- Top bar -->
+  <header class="flex flex-wrap items-center gap-3 py-5">
+    <div class="mr-auto flex items-center gap-3">
+      <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true">
+        <rect x="2" y="2" width="36" height="36" rx="10" fill="var(--text)"/>
+        <circle cx="27" cy="13" r="5" fill="var(--accent)"/>
+        <path d="M9 28 Q16 16 22 24 T33 22" fill="none" stroke="var(--bg)" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <div class="leading-tight">
+        <p class="f-display text-lg font-semibold italic">Kalender Atelier</p>
+        <p class="f-mono text-[10px] uppercase tracking-[.25em] text-[var(--muted)]">GIB21 · Planner</p>
+      </div>
+    </div>
+
+    <div class="relative">
+      <button id="themeBtn" aria-haspopup="true" aria-expanded="false" aria-controls="themePanel"
+        class="flex items-center gap-2.5 rounded-full border border-[var(--border)] bg-[var(--surface)] py-1.5 pl-1.5 pr-4 text-sm font-medium hover:border-[var(--accent)]">
+        <span class="flex h-7 w-7 overflow-hidden rounded-full border border-[var(--border)]" aria-hidden="true">
+          <span class="w-1/3 bg-[var(--bg)]"></span><span class="w-1/3 bg-[var(--alt)]"></span><span class="w-1/3 bg-[var(--accent)]"></span>
+        </span>
+        <span id="themeName">Ghibli</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+
+      <div id="themePanel" hidden class="rise absolute right-0 top-[calc(100%+10px)] z-50 w-[min(560px,92vw)] rounded-3xl border border-[var(--border)] bg-[var(--bg)] p-5 shadow-[0_30px_80px_-30px_rgba(0,0,0,.5)]">
+        <div class="mb-4 flex items-center justify-between">
+          <p class="f-display text-xl font-semibold italic">Choose a mood</p>
+          <button id="shuffleBtn" class="rounded-full border border-[var(--border)] px-3 py-1 text-xs font-medium hover:bg-[var(--surface)]">⤨ Shuffle</button>
+        </div>
+        <p class="f-mono mb-2 text-[10px] uppercase tracking-[.25em] text-[var(--muted)]">Light</p>
+        <div id="lightThemes" class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-5"></div>
+        <p class="f-mono mb-2 text-[10px] uppercase tracking-[.25em] text-[var(--muted)]">Dark</p>
+        <div id="darkThemes" class="grid grid-cols-2 gap-2 sm:grid-cols-5"></div>
+        <p class="mt-4 text-xs text-[var(--muted)]">Tip: <kbd class="f-mono rounded border border-[var(--border)] px-1">[</kbd> <kbd class="f-mono rounded border border-[var(--border)] px-1">]</kbd> cycle themes anywhere.</p>
+      </div>
+    </div>
+
+    <button id="addBtn" class="rounded-full bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-[var(--on)] shadow-[0_10px_30px_-12px_var(--accent)] hover:brightness-110">
+      + New event
+    </button>
+  </header>
+
+  <div class="grid flex-1 gap-6 lg:grid-cols-[minmax(300px,380px)_1fr] lg:gap-10">
+
+    <!-- Poster column -->
+    <aside class="order-2 flex flex-col lg:order-1" aria-labelledby="posterDate">
+      <div class="relative overflow-hidden rounded-[32px] border border-[var(--border)] bg-[var(--surface)] p-6 md:p-7">
+        <div class="flex items-start justify-between">
+          <p id="posterWeekday" class="f-mono text-xs uppercase tracking-[.25em] text-[var(--accent)]"></p>
+          <p id="posterKw" class="f-mono text-xs text-[var(--muted)]"></p>
+        </div>
+        <div class="mt-2 flex items-end gap-3">
+          <h2 id="posterDate" class="sr-only"></h2>
+          <span id="posterNum" class="f-display text-[8.5rem] font-black italic leading-[.8] tracking-tighter md:text-[10rem]" aria-hidden="true">8</span>
+          <span id="posterMonth" class="vertical f-display mb-1 text-2xl font-medium italic text-[var(--muted)]" aria-hidden="true"></span>
+        </div>
+
+        <!-- Month progress -->
+        <div class="mt-6">
+          <div class="mb-1.5 flex justify-between f-mono text-[11px] text-[var(--muted)]">
+            <span id="progLabel"></span><span id="progPct"></span>
+          </div>
+          <div class="flex h-2 gap-[3px]" id="progBar" aria-hidden="true"></div>
+        </div>
+
+        <svg class="pointer-events-none absolute -right-10 -top-10 h-40 w-40 opacity-90" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="30" fill="var(--accent)"/>
+          <circle cx="50" cy="50" r="44" fill="none" stroke="var(--alt)" stroke-width="1.5" stroke-dasharray="2 5"/>
+        </svg>
+      </div>
+
+      <div class="mt-5 flex items-center justify-between px-1">
+        <h3 class="f-display text-xl font-semibold italic">Agenda</h3>
+        <span id="agendaCount" class="f-mono text-xs text-[var(--muted)]"></span>
+      </div>
+      <ol id="agenda" class="mt-3 space-y-2.5" aria-live="polite"></ol>
+      <button id="addDayBtn" class="mt-3 rounded-2xl border border-dashed border-[var(--border)] py-3.5 text-sm font-medium text-[var(--muted)] hover:border-[var(--accent)] hover:text-[var(--accent)]">
+        + Add to this day
+      </button>
+    </aside>
+
+    <!-- Month -->
+    <main class="order-1 flex min-w-0 flex-col lg:order-2">
+      <div class="flex flex-wrap items-end gap-x-6 gap-y-3">
+        <h1 class="mr-auto leading-[.85]" aria-live="polite">
+          <span id="monthName" class="f-display block text-[clamp(3.2rem,9vw,7.5rem)] font-semibold italic tracking-tight"></span>
+          <span id="yearName" class="f-mono mt-1 block text-sm tracking-[.4em] text-[var(--muted)]"></span>
+        </h1>
+        <div class="flex items-center gap-2 pb-2">
+          <button id="todayBtn" class="rounded-full border border-[var(--border)] px-4 py-2 text-sm font-medium hover:bg-[var(--surface)]">Today</button>
+          <button id="prevBtn" class="grid h-10 w-10 place-items-center rounded-full border border-[var(--border)] hover:bg-[var(--surface)]" aria-label="Previous month">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button id="nextBtn" class="grid h-10 w-10 place-items-center rounded-full bg-[var(--text)] text-[var(--bg)] hover:opacity-85" aria-label="Next month">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-6 overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--bg)]/80 backdrop-blur-sm">
+        <div class="grid grid-cols-[repeat(5,1fr)_repeat(2,1fr)] border-b border-[var(--border)]" aria-hidden="true" id="weekdays"></div>
+        <div id="grid" role="grid" aria-labelledby="monthName" class="grid grid-cols-7"></div>
+      </div>
+
+      <p class="mt-3 hidden text-xs text-[var(--muted)] md:block f-mono">
+        ← ↑ → ↓ move · PgUp/PgDn month · Enter / N new · T today · [ ] theme · double-click a day to add
+      </p>
+    </main>
+  </div>
+</div>
+
+<!-- Event dialog -->
+<dialog id="dlg" class="m-auto w-[min(460px,94vw)] overflow-hidden rounded-[28px] border border-[var(--border)] bg-[var(--bg)] p-0 text-[var(--text)] shadow-2xl" aria-labelledby="dlgTitle">
+  <form id="form" class="p-6" novalidate>
+    <div class="mb-5 flex items-start justify-between gap-4">
+      <div>
+        <p class="f-mono text-[10px] uppercase tracking-[.25em] text-[var(--accent)]" id="dlgKicker">New</p>
+        <h2 id="dlgTitle" class="f-display text-3xl font-semibold italic">Event</h2>
+      </div>
+      <button type="button" id="closeBtn" class="grid h-9 w-9 place-items-center rounded-full border border-[var(--border)] hover:bg-[var(--surface)]" aria-label="Close">✕</button>
+    </div>
+
+    <label for="fTitle" class="sr-only">Title</label>
+    <input id="fTitle" maxlength="80" placeholder="What's happening?" autocomplete="off"
+      class="f-display w-full border-b-2 border-[var(--border)] bg-transparent pb-2 text-2xl italic outline-none placeholder:text-[var(--muted)] placeholder:opacity-70 focus:border-[var(--accent)]" />
+    <p id="titleErr" class="mt-1.5 hidden text-xs font-medium text-[var(--accent)]" role="alert">Give it a title first.</p>
+
+    <div class="mt-5 grid grid-cols-2 gap-3">
+      <div>
+        <label for="fDate" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Date</label>
+        <input id="fDate" type="date" class="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--accent)]" />
+      </div>
+      <div>
+        <label for="fTime" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Time <span class="normal-case tracking-normal opacity-70">· optional</span></label>
+        <input id="fTime" type="time" class="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--accent)]" />
+      </div>
+    </div>
+
+    <fieldset class="mt-5">
+      <legend class="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted)]">Type</legend>
+      <div id="cats" class="grid grid-cols-2 gap-2"></div>
+    </fieldset>
+
+    <div class="mt-6 flex items-center gap-2">
+      <button type="button" id="delBtn" class="hidden rounded-full px-4 py-2.5 text-sm font-medium text-[var(--accent)] hover:bg-[var(--surface)]">Delete</button>
+      <button type="button" id="cancelBtn" class="ml-auto rounded-full border border-[var(--border)] px-5 py-2.5 text-sm font-medium hover:bg-[var(--surface)]">Cancel</button>
+      <button type="submit" class="rounded-full bg-[var(--accent)] px-6 py-2.5 text-sm font-semibold text-[var(--on)] hover:brightness-110">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite" class="pointer-events-none fixed bottom-6 left-1/2 z-[90] -translate-x-1/2 translate-y-6 rounded-full bg-[var(--text)] px-5 py-2.5 text-sm font-medium text-[var(--bg)] opacity-0 shadow-xl transition-all duration-300"></div>
+
+<script>
+/* ===================== THEMES ===================== */
+const THEMES = [
+  { id:'ghibli', name:'Ghibli', cat:'Light', bg:'#f7f4ee', surface:'#ece5d6', border:'#d9cfba', text:'#2b2a26', muted:'#5f5a4e', accent:'#9a4517', on:'#ffffff', alt:'#3d6a58' },
+  { id:'minimalist', name:'Minimal', cat:'Light', bg:'#f8fafc', surface:'#eef2f6', border:'#dbe2ea', text:'#0f172a', muted:'#475569', accent:'#1d4ed8', on:'#ffffff', alt:'#64748b' },
+  { id:'light-snow', name:'Snow', cat:'Light', bg:'#ffffff', surface:'#e2e8f0', border:'#cbd5e1', text:'#0f172a', muted:'#475569', accent:'#1d4ed8', on:'#ffffff', alt:'#94a3b8' },
+  { id:'light-sand', name:'Warm Sand', cat:'Light', bg:'#fcfbf9', surface:'#e7dfd0', border:'#d6cbb6', text:'#292524', muted:'#57534e', accent:'#92400e', on:'#ffffff', alt:'#a8a29e' },
+  { id:'light-sage', name:'Sage Mist', cat:'Light', bg:'#f6f8f5', surface:'#dfe7dc', border:'#c6d3c1', text:'#1c2a1a', muted:'#4b5a47', accent:'#3f6212', on:'#ffffff', alt:'#84a17a' },
+  { id:'light-rose', name:'Rose Quartz', cat:'Light', bg:'#fdf8f8', surface:'#f3e1e3', border:'#e6c5ca', text:'#3b1820', muted:'#7a4a54', accent:'#be123c', on:'#ffffff', alt:'#e89aab' },
+  { id:'light-glacier', name:'Glacier', cat:'Light', bg:'#f3f9fb', surface:'#dcedf2', border:'#bcdbe4', text:'#0c2a33', muted:'#3f5f69', accent:'#155e75', on:'#ffffff', alt:'#5fb3c7' },
+  { id:'light-lavender', name:'Lavender', cat:'Light', bg:'#f8f6fc', surface:'#e9e3f5', border:'#d4c9ea', text:'#241b38', muted:'#5b5072', accent:'#6d28d9', on:'#ffffff', alt:'#a78bda' },
+  { id:'light-citrus', name:'Citrus Linen', cat:'Light', bg:'#fdfcf3', surface:'#f1eecf', border:'#e0dba8', text:'#2a2810', muted:'#5e5a32', accent:'#854d0e', on:'#ffffff', alt:'#c9b43c' },
+  { id:'light-press', name:'Press Ink', cat:'Light', bg:'#f4f1ea', surface:'#e6e1d6', border:'#cfc8b9', text:'#111111', muted:'#555049', accent:'#c1121f', on:'#ffffff', alt:'#555049' },
+  { id:'dark-obsidian', name:'Obsidian', cat:'Dark', bg:'#09090b', surface:'#27272a', border:'#3f3f46', text:'#fafafa', muted:'#a1a1aa', accent:'#22c55e', on:'#052e16', alt:'#71717a' },
+  { id:'dark-midnight', name:'Midnight', cat:'Dark', bg:'#0b0f19', surface:'#1e293b', border:'#334155', text:'#f1f5f9', muted:'#94a3b8', accent:'#60a5fa', on:'#0b1a33', alt:'#a78bfa' },
+  { id:'dark-plum', name:'Plum Velvet', cat:'Dark', bg:'#120c18', surface:'#2a1f35', border:'#3d2e4d', text:'#f5effa', muted:'#b3a3c4', accent:'#c084fc', on:'#1e0b33', alt:'#f0abfc' },
+  { id:'dark-ember', name:'Ember', cat:'Dark', bg:'#141110', surface:'#2a2421', border:'#3d3430', text:'#faf5f2', muted:'#b5a8a0', accent:'#fb923c', on:'#2a1203', alt:'#fcd34d' },
+  { id:'dark-ocean', name:'Deep Ocean', cat:'Dark', bg:'#061417', surface:'#0f2a2f', border:'#1c4048', text:'#e6fbfb', muted:'#8fb8bd', accent:'#2dd4bf', on:'#042f2e', alt:'#38bdf8' },
+  { id:'dark-crimson', name:'Crimson', cat:'Dark', bg:'#140a0c', surface:'#2b1418', border:'#45222a', text:'#fdf0f2', muted:'#c4a1a8', accent:'#fb7185', on:'#3b0712', alt:'#fda4af' },
+  { id:'dark-forest', name:'Forest', cat:'Dark', bg:'#0b120d', surface:'#18251b', border:'#27392b', text:'#ecf5ee', muted:'#9db5a3', accent:'#a3e635', on:'#1a2e05', alt:'#4ade80' },
+  { id:'dark-synth', name:'Synthwave', cat:'Dark', bg:'#0d0221', surface:'#1f0b45', border:'#34166b', text:'#fdf4ff', muted:'#c0a8e0', accent:'#f472b6', on:'#2a0418', alt:'#22d3ee' },
+  { id:'dark-brass', name:'Brass Lamp', cat:'Dark', bg:'#16120e', surface:'#2b231b', border:'#42362a', text:'#f8f1e7', muted:'#bfae98', accent:'#facc15', on:'#2b2003', alt:'#d6a77a' },
+  { id:'dark-nord', name:'Nordic', cat:'Dark', bg:'#242933', surface:'#2e3440', border:'#3b4252', text:'#eceff4', muted:'#a3adbf', accent:'#88c0d0', on:'#1b2a33', alt:'#b48ead' },
+];
+const TOKENS = ['bg','surface','border','text','muted','accent','on','alt'];
+
+/* event types map onto theme tokens, so they adapt to every palette */
+const CATS = {
+  appointment: { label: 'Appointment', v: 'var(--accent)' },
+  meeting:     { label: 'Meeting',     v: 'var(--alt)' },
+  personal:    { label: 'Personal',    v: 'var(--muted)' },
+  deadline:    { label: 'Deadline',    v: 'var(--text)' },
+};
+
+/* ===================== HELPERS ===================== */
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const sameMonth = (a, b) => a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear();
+const esc = s => s.replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const isoWeek = d => {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+  return Math.ceil(((t - Date.UTC(t.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
+};
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ===================== STATE ===================== */
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const state = { view: new Date(today.getFullYear(), today.getMonth(), 1), selected: new Date(today), editing: null, theme: 'ghibli', dir: '' };
+
+let uid = 0;
+const events = [
+  [0, '09:30', 'BEM-Erstgespräch', 'appointment'],
+  [0, '14:00', 'Team check-in', 'meeting'],
+  [0, '17:00', 'Yoga', 'personal'],
+  [2, '11:00', 'Arbeitsplatzbegehung', 'appointment'],
+  [4, '', 'Bericht Q4 fällig', 'deadline'],
+  [6, '', 'Wochenende in den Bergen', 'personal'],
+  [-3, '10:00', 'Maßnahmenplan Review', 'meeting'],
+  [-6, '08:45', 'Fallbesprechung', 'appointment'],
+  [9, '13:30', 'Wiedereingliederung Abstimmung', 'appointment'],
+  [12, '15:00', 'Workshop Führungskräfte', 'meeting'],
+  [16, '', 'Datenschutz-Audit', 'deadline'],
+].map(([o, time, title, cat]) => ({ id: ++uid, date: key(addDays(today, o)), time, title, cat }));
+
+const forDay = k => events.filter(e => e.date === k).sort((a, b) => (a.time || '00').localeCompare(b.time || '00'));
+
+/* ===================== THEME ===================== */
+function setVars(t) {
+  const r = document.documentElement;
+  TOKENS.forEach(k => r.style.setProperty('--' + k, t[k]));
+  r.style.colorScheme = t.cat === 'Dark' ? 'dark' : 'light';
+  $('meta[name="theme-color"]').content = t.bg;
+  $('#themeName').textContent = t.name;
+  document.querySelectorAll('[data-theme]').forEach(b => b.setAttribute('aria-pressed', b.dataset.theme === t.id));
+}
+
+function applyTheme(id, evt) {
+  const t = THEMES.find(x => x.id === id);
+  if (!t || id === state.theme) return;
+  state.theme = id;
+  if (reduce) return setVars(t);
+  if (document.startViewTransition) {
+    const x = evt?.clientX || innerWidth - 120, y = evt?.clientY || 40;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const vt = document.startViewTransition(() => setVars(t));
+    vt.ready.then(() => document.documentElement.animate(
+      { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+      { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' }
+    )).catch(() => {});
+  } else {
+    document.documentElement.classList.add('fading');
+    setVars(t);
+    setTimeout(() => document.documentElement.classList.remove('fading'), 500);
+  }
+}
+
+function cycleTheme(d) {
+  const i = THEMES.findIndex(t => t.id === state.theme);
+  const t = THEMES[(i + d + THEMES.length) % THEMES.length];
+  applyTheme(t.id);
+  toast(`${t.name} · ${t.cat}`);
+}
+
+function renderThemePicker() {
+  const tile = t => `
+    <button data-theme="${t.id}" aria-pressed="false"
+      class="group overflow-hidden rounded-2xl border-2 border-transparent text-left transition-transform hover:-translate-y-0.5 aria-pressed:border-[var(--accent)]"
+      style="background:${t.bg}">
+      <span class="flex h-12">
+        <span class="w-1/2" style="background:${t.surface}"></span>
+        <span class="w-1/4" style="background:${t.alt}"></span>
+        <span class="w-1/4" style="background:${t.accent}"></span>
+      </span>
+      <span class="block truncate px-2.5 py-1.5 text-xs font-semibold" style="color:${t.text}">${t.name}</span>
+    </button>`;
+  $('#lightThemes').innerHTML = THEMES.filter(t => t.cat === 'Light').map(tile).join('');
+  $('#darkThemes').innerHTML  = THEMES.filter(t => t.cat === 'Dark').map(tile).join('');
+}
+
+const panel = $('#themePanel'), themeBtn = $('#themeBtn');
+function togglePanel(open = panel.hidden) {
+  panel.hidden = !open;
+  themeBtn.setAttribute('aria-expanded', open);
+  if (open) panel.querySelector('[aria-pressed="true"]')?.focus();
+}
+
+/* ===================== RENDER ===================== */
+function renderHeader() {
+  const v = state.view;
+  $('#monthName').textContent = v.toLocaleDateString('en-GB', { month: 'long' });
+  $('#yearName').textContent = v.getFullYear();
+  $('#bgYear').textContent = v.getFullYear();
+}
+
+function renderWeekdays() {
+  $('#weekdays').innerHTML = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d, i) =>
+    `<div class="f-mono py-3 text-center text-[10px] font-semibold uppercase tracking-[.2em] ${i > 4 ? 'text-[var(--accent)]' : 'text-[var(--muted)]'}">
+      <span class="sm:hidden">${d[0]}</span><span class="hidden sm:inline">${d}</span></div>`).join('');
+}
+
+function renderGrid() {
+  const v = state.view;
+  const offset = (v.getDay() + 6) % 7;
+  const start = addDays(v, -offset);
+  const dim = new Date(v.getFullYear(), v.getMonth() + 1, 0).getDate();
+  const cells = Math.ceil((offset + dim) / 7) * 7;
+  const selK = key(state.selected), todayK = key(today);
+
+  let html = '';
+  for (let i = 0; i < cells; i++) {
+    const d = addDays(start, i), k = key(d), evs = forDay(k);
+    const inMonth = d.getMonth() === v.getMonth();
+    const isSel = k === selK, isToday = k === todayK, weekend = i % 7 > 4;
+    if (i % 7 === 0) html += '<div role="row" class="contents">';
+    html += `
+      <button role="gridcell" data-day="${k}" tabindex="${isSel ? 0 : -1}" aria-selected="${isSel}"
+        aria-label="${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}${isToday ? ', today' : ''}${evs.length ? `, ${evs.length} event${evs.length > 1 ? 's' : ''}` : ''}"
+        class="cell relative flex min-h-[64px] flex-col gap-1.5 border-[var(--border)] p-1.5 text-left sm:min-h-[96px] md:min-h-[118px] md:p-2.5
+          ${i % 7 !== 6 ? 'border-r' : ''} ${i < cells - 7 ? 'border-b' : ''}
+          ${!inMonth ? 'opacity-40' : ''} ${weekend && !isSel ? 'bg-[color-mix(in_oklab,var(--surface)_45%,transparent)]' : ''}">
+        <span class="relative grid h-8 w-8 place-items-center self-center sm:self-start">
+          ${isToday ? `<span class="absolute inset-0 rounded-full bg-[var(--accent)]"></span><span class="today-ring"></span>` : ''}
+          <span class="num f-display relative text-base font-semibold sm:text-lg ${isToday ? 'text-[var(--on)]' : ''}">${d.getDate()}</span>
+        </span>
+        <span class="flex justify-center gap-1 sm:hidden">
+          ${evs.slice(0, 3).map(e => `<i class="dot h-1.5 w-1.5 rounded-full ${isSel ? 'ring-1 ring-[var(--bg)]' : ''}" style="--c:${CATS[e.cat].v}"></i>`).join('')}
+        </span>
+        <span class="hidden min-w-0 flex-col gap-1 sm:flex">
+          ${evs.slice(0, 2).map(e => `<span class="chip truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium" style="--c:${CATS[e.cat].v}">${esc(e.title)}</span>`).join('')}
+          ${evs.length > 2 ? `<span class="f-mono px-1 text-[10px] opacity-75">+${evs.length - 2} more</span>` : ''}
+        </span>
+      </button>`;
+    if (i % 7 === 6) html += '</div>';
+  }
+  const g = $('#grid');
+  g.innerHTML = html;
+  if (state.dir && !reduce) {
+    g.classList.remove('slide-next', 'slide-prev'); void g.offsetWidth;
+    g.classList.add(state.dir === 1 ? 'slide-next' : 'slide-prev');
+  }
+  state.dir = '';
+}
+
+function renderPoster() {
+  const d = state.selected, isToday = key(d) === key(today);
+  $('#posterWeekday').textContent = isToday ? 'Today · ' + d.toLocaleDateString('en-GB', { weekday: 'long' }) : d.toLocaleDateString('en-GB', { weekday: 'long' });
+  $('#posterKw').textContent = 'KW ' + pad(isoWeek(d));
+  $('#posterNum').textContent = d.getDate();
+  $('#posterMonth').textContent = d.toLocaleDateString('en-GB', { month: 'short' }) + ' ' + d.getFullYear();
+  $('#posterDate').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  $('#progLabel').textContent = `Day ${d.getDate()} of ${dim}`;
+  $('#progPct').textContent = Math.round(d.getDate() / dim * 100) + '%';
+  $('#progBar').innerHTML = Array.from({ length: dim }, (_, i) =>
+    `<span class="flex-1 rounded-full ${i < d.getDate() ? 'bg-[var(--accent)]' : 'bg-[var(--border)]'}"></span>`).join('');
+
+  const evs = forDay(key(d));
+  $('#agendaCount').textContent = evs.length ? `${evs.length} event${evs.length > 1 ? 's' : ''}` : '';
+  $('#agenda').innerHTML = evs.length ? evs.map((e, i) => `
+    <li class="rise" style="animation-delay:${i * 50}ms">
+      <button data-edit="${e.id}" class="group flex w-full items-stretch gap-4 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5 text-left hover:border-[var(--accent)]">
+        <span class="f-mono w-12 shrink-0 pt-0.5 text-xs leading-tight text-[var(--muted)]">${e.time ? e.time : 'all<br>day'}</span>
+        <span class="dot w-1 shrink-0 rounded-full" style="--c:${CATS[e.cat].v}"></span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate font-medium">${esc(e.title)}</span>
+          <span class="mt-0.5 block text-xs text-[var(--muted)]">${CATS[e.cat].label}</span>
+        </span>
+        <span class="self-center text-[var(--muted)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden="true">✎</span>
+      </button>
+    </li>`).join('') : `
+    <li class="rise rounded-2xl border border-[var(--border)] p-8 text-center">
+      <p class="f-display text-2xl italic">A blank page.</p>
+      <p class="mt-1 text-sm text-[var(--muted)]">Nothing planned — enjoy the space, or add something.</p>
+    </li>`;
+}
+
+function render(focus = false) {
+  renderHeader(); renderGrid(); renderPoster();
+  if (focus) $(`[data-day="${key(state.selected)}"]`)?.focus();
+}
+
+/* ===================== NAVIGATION ===================== */
+function select(d, focus = false) {
+  if (!sameMonth(d, state.view)) {
+    state.dir = d > state.view ? 1 : -1;
+    state.view = new Date(d.getFullYear(), d.getMonth(), 1);
+  }
+  state.selected = d;
+  render(focus);
+}
+function shiftMonth(n, focus = false) {
+  const v = new Date(state.view.getFullYear(), state.view.getMonth() + n, 1);
+  const last = new Date(v.getFullYear(), v.getMonth() + 1, 0).getDate();
+  state.dir = n > 0 ? 1 : -1;
+  state.view = v;
+  state.selected = new Date(v.getFullYear(), v.getMonth(), Math.min(state.selected.getDate(), last));
+  render(focus);
+}
+
+/* ===================== DIALOG ===================== */
+const dlg = $('#dlg'), form = $('#form'), fTitle = $('#fTitle'), fDate = $('#fDate'), fTime = $('#fTime');
+$('#cats').innerHTML = Object.entries(CATS).map(([k, c]) => `
+  <label class="cursor-pointer">
+    <input type="radio" name="cat" value="${k}" class="peer sr-only" />
+    <span class="flex items-center gap-2.5 rounded-xl border border-[var(--border)] px-3 py-2.5 text-sm font-medium peer-checked:border-[var(--text)] peer-checked:bg-[var(--surface)] peer-focus-visible:outline-2 peer-focus-visible:outline-[var(--accent)]">
+      <i class="dot h-3 w-3 rounded-full" style="--c:${c.v}"></i>${c.label}
+    </span>
+  </label>`).join('');
+
+function openDialog(ev = null, dateK = key(state.selected)) {
+  state.editing = ev;
+  $('#dlgKicker').textContent = ev ? 'Edit' : 'New';
+  $('#dlgTitle').textContent = ev ? 'Edit event' : 'New event';
+  fTitle.value = ev?.title ?? '';
+  fDate.value = ev?.date ?? dateK;
+  fTime.value = ev?.time ?? '';
+  form.querySelector(`[name=cat][value="${ev?.cat ?? 'appointment'}"]`).checked = true;
+  $('#delBtn').classList.toggle('hidden', !ev);
+  $('#titleErr').classList.add('hidden');
+  fTitle.removeAttribute('aria-invalid');
+  dlg.showModal();
+  fTitle.focus();
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const title = fTitle.value.trim();
+  if (!title) {
+    $('#titleErr').classList.remove('hidden');
+    fTitle.setAttribute('aria-invalid', 'true');
+    return fTitle.focus();
+  }
+  const data = { title, date: fDate.value || key(state.selected), time: fTime.value, cat: form.querySelector('[name=cat]:checked').value };
+  const editing = !!state.editing;
+  if (editing) Object.assign(state.editing, data);
+  else events.push({ id: ++uid, ...data });
+  dlg.close();
+  select(parse(data.date));
+  toast(editing ? 'Event updated' : 'Event added');
+});
+
+$('#delBtn').onclick = () => {
+  const i = events.indexOf(state.editing);
+  if (i > -1) events.splice(i, 1);
+  dlg.close(); render(); toast('Event deleted');
+};
+$('#cancelBtn').onclick = $('#closeBtn').onclick = () => dlg.close();
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+
+/* ===================== TOAST ===================== */
+let tt;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.remove('opacity-0', 'translate-y-6');
+  clearTimeout(tt);
+  tt = setTimeout(() => el.classList.add('opacity-0', 'translate-y-6'), 1600);
+}
+
+/* ===================== EVENTS ===================== */
+$('#prevBtn').onclick = () => shiftMonth(-1);
+$('#nextBtn').onclick = () => shiftMonth(1);
+$('#todayBtn').onclick = () => select(new Date(today), true);
+$('#addBtn').onclick = () => openDialog();
+$('#addDayBtn').onclick = () => openDialog();
+
+$('#grid').addEventListener('click', e => {
+  const c = e.target.closest('[data-day]');
+  if (!c) return;
+  if (e.detail === 2) return openDialog(null, c.dataset.day);
+  select(parse(c.dataset.day), true);
+});
+$('#agenda').addEventListener('click', e => {
+  const b = e.target.closest('[data-edit]');
+  if (b) openDialog(events.find(x => x.id === +b.dataset.edit));
+});
+
+$('#grid').addEventListener('keydown', e => {
+  const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+  if (moves[e.key]) { e.preventDefault(); select(addDays(state.selected, moves[e.key]), true); }
+  else if (e.key === 'PageUp') { e.preventDefault(); shiftMonth(-1, true); }
+  else if (e.key === 'PageDown') { e.preventDefault(); shiftMonth(1, true); }
+  else if (e.key === 'Home') { e.preventDefault(); select(addDays(state.selected, -((state.selected.getDay() + 6) % 7)), true); }
+  else if (e.key === 'End') { e.preventDefault(); select(addDays(state.selected, 6 - (state.selected.getDay() + 6) % 7), true); }
+  else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDialog(); }
+});
+
+themeBtn.onclick = e => { e.stopPropagation(); togglePanel(); };
+panel.addEventListener('click', e => {
+  e.stopPropagation();
+  const b = e.target.closest('[data-theme]');
+  if (b) applyTheme(b.dataset.theme, e);
+});
+$('#shuffleBtn').onclick = e => {
+  const pool = THEMES.filter(t => t.id !== state.theme);
+  const t = pool[Math.floor(Math.random() * pool.length)];
+  applyTheme(t.id, e); toast(`${t.name} · ${t.cat}`);
+};
+document.addEventListener('click', () => { if (!panel.hidden) togglePanel(false); });
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !panel.hidden) { togglePanel(false); themeBtn.focus(); return; }
+  if (dlg.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 't') select(new Date(today), true);
+  else if (k === 'n') { e.preventDefault(); openDialog(); }
+  else if (e.key === ']') cycleTheme(1);
+  else if (e.key === '[') cycleTheme(-1);
+});
+
+/* ===================== INIT ===================== */
+renderThemePicker();
+renderWeekdays();
+setVars(THEMES[0]);
+render();
+</script>
+</body>
+</html>

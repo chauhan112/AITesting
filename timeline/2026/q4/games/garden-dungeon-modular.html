@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Garden Dungeon Path</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+:root { --cream:#FFF8E1; --ink:#1B2A1B; --border:3px solid var(--ink); --shadow:0 6px 0 rgba(27,42,27,.35); }
+* { box-sizing: border-box; }
+body { margin:0; min-height:100vh; font-family:"Fredoka", system-ui, sans-serif; color:var(--ink);
+  background:linear-gradient(#CDEBC0,#A5D68A); padding:24px 16px; }
+h1,h2 { margin:0; font-weight:700; }
+h2 { font-size:1.2rem; margin-bottom:12px; }
+.wrap { max-width:760px; margin:0 auto; display:grid; gap:18px; }
+.card { background:var(--cream); border:var(--border); border-radius:18px; box-shadow:var(--shadow); padding:18px; }
+.card.center { text-align:center; max-width:420px; margin:auto; }
+.sub { margin:4px 0 0; opacity:.8; }
+canvas#scene { width:100%; height:auto; display:block; border:var(--border); border-radius:14px; background:#BDE8FF; }
+.hint { font-size:.9rem; margin:10px 0 0; opacity:.75; }
+.stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+.stat { border:var(--border); border-radius:12px; background:#DCEDC8; padding:8px; text-align:center; font-size:.85rem; }
+.stat b { display:block; font-size:1.35rem; }
+.meter { margin-top:12px; }
+.row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+.bar { height:18px; border:var(--border); border-radius:10px; background:#fff; overflow:hidden; margin-top:6px; }
+.bar > div { height:100%; transition:width .35s ease; }
+.doors { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+button { font-family:inherit; font-weight:700; font-size:1rem; color:var(--ink); background:#fff;
+  border:var(--border); border-radius:14px; box-shadow:0 4px 0 var(--ink); padding:12px; cursor:pointer;
+  transition:transform .1s, box-shadow .1s, background .2s; }
+button:hover:not(:disabled) { background:#FFF3C4; transform:translateY(-2px); box-shadow:0 6px 0 var(--ink); }
+button:active:not(:disabled) { transform:translateY(3px); box-shadow:0 1px 0 var(--ink); }
+button:focus-visible { outline:4px solid #F06292; outline-offset:3px; }
+button:disabled { opacity:.5; cursor:not-allowed; }
+button.primary { background:#FFD54F; margin-top:12px; }
+.log { height:150px; overflow-y:auto; background:#fff; border:var(--border); border-radius:12px; padding:10px 12px; font-size:.95rem; line-height:1.5; }
+.log p { margin:0 0 4px; }
+.overlay { position:fixed; inset:0; background:rgba(27,42,27,.55); display:none; align-items:center; justify-content:center; padding:16px; z-index:10; }
+.overlay.show { display:flex; }
+@media (max-width:560px) { .stats { grid-template-columns:repeat(2,1fr); } .doors { grid-template-columns:1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="card">
+    <h1>Garden Dungeon Path</h1>
+    <p class="sub">Choose a gate, defeat the foes in the garden, and reach the boss on floor 3.</p>
+  </section>
+
+  <section class="card">
+    <canvas id="scene" width="720" height="400" role="img" aria-label="Garden scene with three gates. Your gardener hero stands on the path."></canvas>
+    <p class="hint">Click a gate, or press 1, 2, 3 on your keyboard.</p>
+  </section>
+
+  <section class="card">
+    <div class="stats">
+      <div class="stat">LEVEL<b id="lvl">2</b></div>
+      <div class="stat">FLOOR<b id="floor">1/3</b></div>
+      <div class="stat">ROOM<b id="room">1/5</b></div>
+      <div class="stat">POWER<b id="power">0</b></div>
+    </div>
+    <div class="meter">
+      <div class="row"><b>HP</b><span id="hpText"></span></div>
+      <div class="bar"><div id="hpBar" style="width:100%; background:#66BB6A"></div></div>
+    </div>
+    <div class="meter">
+      <div class="row"><b>XP</b><span id="xpText"></span></div>
+      <div class="bar"><div id="xpBar" style="width:0%; background:#29B6F6"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Choose a gate</h2>
+    <div class="doors" id="doors"></div>
+  </section>
+
+  <section class="card">
+    <h2>Garden log</h2>
+    <div class="log" id="log" role="log" aria-live="polite"></div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="card center">
+    <h2 id="endTitle"></h2>
+    <p id="endText"></p>
+    <button id="restart" class="primary">Play again</button>
+  </div>
+</div>
+
+<script>
+var GDP = GDP || {};
+(function (ns) {
+  function createRng(seed) {
+    var a = (seed >>> 0) || 1;
+    function next() {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    return {
+      next: next,
+      int: function (min, max) { return Math.floor(next() * (max - min + 1)) + min; },
+      pick: function (list) { return list[Math.floor(next() * list.length)]; },
+      weighted: function (entries) {
+        var total = entries.reduce(function (s, e) { return s + e.weight; }, 0);
+        var r = next() * total;
+        for (var i = 0; i < entries.length; i++) {
+          r -= entries[i].weight;
+          if (r < 0) return entries[i].value;
+        }
+        return entries[entries.length - 1].value;
+      },
+      shuffle: function (list) {
+        var a2 = list.slice();
+        for (var i = a2.length - 1; i > 0; i--) {
+          var j = Math.floor(next() * (i + 1));
+          var tmp = a2[i]; a2[i] = a2[j]; a2[j] = tmp;
+        }
+        return a2;
+      }
+    };
+  }
+  ns.createRng = createRng;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  function createBus() {
+    var handlers = {};
+    return {
+      on: function (type, fn) {
+        (handlers[type] = handlers[type] || []).push(fn);
+        return function () { handlers[type] = handlers[type].filter(function (f) { return f !== fn; }); };
+      },
+      emit: function (event) {
+        var list = (handlers[event.type] || []).concat(handlers['*'] || []);
+        list.forEach(function (fn) { fn(event); });
+      }
+    };
+  }
+  ns.createBus = createBus;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  function createState(opts) {
+    return Object.assign({
+      level: 2, xp: 0, hp: 30, maxHp: 30, bonus: 0,
+      floor: 1, room: 1, roomsPerFloor: 5, maxFloor: 3,
+      boss: false, over: false, won: false
+    }, opts || {});
+  }
+  function power(state) { return state.level * 3 + state.bonus; }
+  ns.createState = createState;
+  ns.power = power;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  function LinearScaling() {}
+  LinearScaling.prototype.enemyLevel = function (floor, rng) { return floor * 2 + rng.int(0, 2); };
+  LinearScaling.prototype.bossLevel = function (floor) { return floor * 3 + 2; };
+
+  function ExponentialScaling(base) { this.base = base || 1.3; }
+  ExponentialScaling.prototype.enemyLevel = function (floor, rng) {
+    return Math.round(2 * Math.pow(this.base, floor - 1)) + rng.int(0, 2);
+  };
+  ExponentialScaling.prototype.bossLevel = function (floor) {
+    return Math.round(5 * Math.pow(this.base, floor - 1)) + 2;
+  };
+
+  ns.LinearScaling = LinearScaling;
+  ns.ExponentialScaling = ExponentialScaling;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  function StandardProgression() {}
+  StandardProgression.prototype.xpNeeded = function (level) { return level * 10; };
+  StandardProgression.prototype.hpPerLevel = function () { return 5; };
+
+  function SteepProgression() {}
+  SteepProgression.prototype.xpNeeded = function (level) { return level * level * 5; };
+  SteepProgression.prototype.hpPerLevel = function () { return 4; };
+
+  // Applies XP to the hero using the given progression strategy.
+  function applyXp(state, progression) {
+    var events = [];
+    while (state.xp >= progression.xpNeeded(state.level)) {
+      state.xp -= progression.xpNeeded(state.level);
+      state.level += 1;
+      var gain = progression.hpPerLevel();
+      state.maxHp += gain;
+      state.hp = Math.min(state.maxHp, state.hp + gain);
+      events.push({ type: 'levelup', level: state.level });
+    }
+    return events;
+  }
+
+  ns.StandardProgression = StandardProgression;
+  ns.SteepProgression = SteepProgression;
+  ns.applyXp = applyXp;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  // Dice rolls: hero power + d6 against enemy level*3 + d6.
+  function DiceCombat() {}
+  DiceCombat.prototype.resolve = function (state, door, rng) {
+    var heroRoll = ns.power(state) + rng.int(1, 6);
+    var enemyRoll = door.enemyLevel * 3 + rng.int(1, 6);
+    var won = heroRoll >= enemyRoll;
+    if (won) {
+      return { won: true, damage: rng.int(1, door.enemyLevel + 1), xp: door.enemyLevel * 5 };
+    }
+    return { won: false, damage: door.enemyLevel * 3, xp: 0 };
+  };
+
+  // Round-based fight: hero hits until the enemy dies or 20 rounds pass.
+  function TurnBasedCombat() {}
+  TurnBasedCombat.prototype.resolve = function (state, door, rng) {
+    var enemyHp = door.enemyLevel * 10;
+    var taken = 0;
+    var rounds = 0;
+    while (enemyHp > 0 && rounds < 20) {
+      rounds += 1;
+      enemyHp -= ns.power(state) + rng.int(0, 3);
+      if (enemyHp <= 0) break;
+      var hit = Math.round(door.enemyLevel * 1.2) + rng.int(0, 2) - Math.floor(state.level / 2);
+      taken += Math.max(1, hit);
+    }
+    var won = enemyHp <= 0;
+    return { won: won, damage: taken, xp: won ? door.enemyLevel * 5 : 0, rounds: rounds };
+  };
+
+  ns.DiceCombat = DiceCombat;
+  ns.TurnBasedCombat = TurnBasedCombat;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  function StandardRewards(opts) {
+    this.xpMultiplier = (opts && opts.xpMultiplier) || 1;
+    this.healAmount = 10;
+    this.powerPerShrine = 1;
+  }
+  // combat: { won, xp } (for non-enemy doors pass { won: false, xp: 0 })
+  StandardRewards.prototype.apply = function (state, door, combat) {
+    if (door.type === 'enemy') {
+      var xp = combat.won ? Math.round(combat.xp * this.xpMultiplier) : 0;
+      state.xp += xp;
+      return { type: 'xp', amount: xp };
+    }
+    if (door.type === 'potion') {
+      var before = state.hp;
+      state.hp = Math.min(state.maxHp, state.hp + this.healAmount);
+      return { type: 'heal', amount: state.hp - before };
+    }
+    if (door.type === 'shrine') {
+      state.bonus += this.powerPerShrine;
+      return { type: 'power', amount: this.powerPerShrine };
+    }
+    return { type: 'none', amount: 0 };
+  };
+
+  function GenerousRewards() { StandardRewards.call(this, { xpMultiplier: 1.5 }); }
+  GenerousRewards.prototype = Object.create(StandardRewards.prototype);
+  GenerousRewards.prototype.constructor = GenerousRewards;
+
+  ns.StandardRewards = StandardRewards;
+  ns.GenerousRewards = GenerousRewards;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  function makeDoor(type, state, rng, scaling) {
+    return {
+      type: type,
+      enemyLevel: type === 'enemy' ? scaling.enemyLevel(state.floor, rng) : 0,
+      boss: false
+    };
+  }
+
+  // Every room: each gate independently gets a weighted random type.
+  function RandomSpawn(weights) {
+    this.weights = weights || [
+      { value: 'enemy', weight: 2 },
+      { value: 'potion', weight: 1 },
+      { value: 'shrine', weight: 1 }
+    ];
+  }
+  RandomSpawn.prototype.nextDoors = function (state, rng, scaling, gates) {
+    var doors = [];
+    for (var i = 0; i < gates; i++) {
+      doors.push(makeDoor(rng.weighted(this.weights), state, rng, scaling));
+    }
+    return doors;
+  };
+
+  // Shuffled deck: guarantees variety; refills when empty.
+  function DeckSpawn(composition) {
+    this.composition = composition || ['enemy', 'enemy', 'potion', 'shrine'];
+    this.deck = [];
+  }
+  DeckSpawn.prototype.draw = function (rng) {
+    if (this.deck.length === 0) this.deck = rng.shuffle(this.composition);
+    return this.deck.shift();
+  };
+  DeckSpawn.prototype.nextDoors = function (state, rng, scaling, gates) {
+    var doors = [];
+    for (var i = 0; i < gates; i++) {
+      doors.push(makeDoor(this.draw(rng), state, rng, scaling));
+    }
+    return doors;
+  };
+
+  // Fixed encounter list: script[floor-1][room-1] = array of door types.
+  function ScriptedSpawn(script, fallback) {
+    this.script = script;
+    this.fallback = fallback || new RandomSpawn();
+  }
+  ScriptedSpawn.prototype.nextDoors = function (state, rng, scaling, gates) {
+    var floorScript = this.script[state.floor - 1];
+    var row = floorScript && floorScript[state.room - 1];
+    if (!row) return this.fallback.nextDoors(state, rng, scaling, gates);
+    return row.map(function (type) { return makeDoor(type, state, rng, scaling); });
+  };
+
+  // Boss room is not a spawn decision, so it is shared by all spawn strategies.
+  function bossDoors(state, scaling, gates) {
+    var level = scaling.bossLevel(state.floor);
+    var doors = [];
+    for (var i = 0; i < gates; i++) doors.push({ type: 'enemy', enemyLevel: level, boss: true });
+    return doors;
+  }
+
+  ns.RandomSpawn = RandomSpawn;
+  ns.DeckSpawn = DeckSpawn;
+  ns.ScriptedSpawn = ScriptedSpawn;
+  ns.bossDoors = bossDoors;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  var DEFAULT_LAYOUT = { gates: [{ x: 170 }, { x: 360 }, { x: 550 }], homeX: 80 };
+
+  function WalkToGate() { this.duration = 600; this.returnDuration = 500; }
+  WalkToGate.prototype.targetX = function (index, layout) { return layout.gates[index].x - 80; };
+
+  function InstantSnap() { this.duration = 0; this.returnDuration = 0; }
+  InstantSnap.prototype.targetX = function (index, layout) { return layout.gates[index].x - 80; };
+
+  ns.DEFAULT_LAYOUT = DEFAULT_LAYOUT;
+  ns.WalkToGate = WalkToGate;
+  ns.InstantSnap = InstantSnap;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  // Win by defeating the boss; lose when HP reaches zero.
+  function BossKillWin() { this.bossEnabled = true; }
+  BossKillWin.prototype.check = function (state) {
+    if (state.won) return 'won';
+    if (state.hp <= 0) return 'lost';
+    return null;
+  };
+
+  // Never ends in victory; keeps descending until HP reaches zero.
+  function EndlessMode() { this.bossEnabled = false; }
+  EndlessMode.prototype.check = function (state) {
+    if (state.hp <= 0) return 'lost';
+    return null;
+  };
+
+  ns.BossKillWin = BossKillWin;
+  ns.EndlessMode = EndlessMode;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  // Coordinates strategies. Holds no rendering code and no timers.
+  function createGame(config) {
+    var cfg = Object.assign({
+      seed: 1,
+      layout: ns.DEFAULT_LAYOUT,
+      gates: 3,
+      spawn: new ns.RandomSpawn(),
+      combat: new ns.DiceCombat(),
+      reward: new ns.StandardRewards(),
+      scaling: new ns.LinearScaling(),
+      progression: new ns.StandardProgression(),
+      movement: new ns.WalkToGate(),
+      endCondition: new ns.BossKillWin(),
+      roomsPerFloor: 5,
+      maxFloor: 3
+    }, config || {});
+
+    var rng = ns.createRng(cfg.seed);
+    var bus = ns.createBus();
+    var state = ns.createState({ roomsPerFloor: cfg.roomsPerFloor, maxFloor: cfg.maxFloor });
+    var doors = [];
+    var ended = null;
+
+    function emit(events, ev) { events.push(ev); bus.emit(ev); }
+
+    function rollDoors() {
+      doors = state.boss
+        ? ns.bossDoors(state, cfg.scaling, cfg.gates)
+        : cfg.spawn.nextDoors(state, rng, cfg.scaling, cfg.gates);
+    }
+
+    function advanceRoom(events) {
+      if (state.boss) return;
+      state.room += 1;
+      if (state.room > state.roomsPerFloor) {
+        state.room = 1;
+        state.floor += 1;
+        if (state.floor > state.maxFloor && cfg.endCondition.bossEnabled) {
+          state.boss = true;
+          state.floor = state.maxFloor;
+          emit(events, { type: 'boss' });
+        } else {
+          emit(events, { type: 'floor', floor: state.floor });
+        }
+      }
+    }
+
+    function choose(index) {
+      var events = [];
+      if (ended || index < 0 || index >= doors.length) return { ok: false, events: events };
+
+      var door = doors[index];
+      emit(events, {
+        type: 'move', index: index,
+        x: cfg.movement.targetX(index, cfg.layout),
+        duration: cfg.movement.duration
+      });
+
+      var combat = { won: false, xp: 0 };
+      if (door.type === 'enemy') {
+        combat = cfg.combat.resolve(state, door, rng);
+        state.hp = Math.max(0, state.hp - combat.damage);
+        if (combat.won && door.boss) state.won = true;
+        emit(events, {
+          type: 'fight', index: index, boss: !!door.boss, enemyLevel: door.enemyLevel,
+          won: combat.won, damage: combat.damage
+        });
+      }
+
+      var reward = cfg.reward.apply(state, door, combat);
+      if (reward.type === 'xp' && reward.amount > 0) emit(events, { type: 'xp', amount: reward.amount });
+      if (reward.type === 'heal') emit(events, { type: 'heal', amount: reward.amount });
+      if (reward.type === 'power') emit(events, { type: 'power', amount: reward.amount });
+
+      ns.applyXp(state, cfg.progression).forEach(function (ev) { emit(events, ev); });
+
+      ended = cfg.endCondition.check(state);
+      if (ended) {
+        state.over = true;
+        emit(events, { type: 'end', result: ended });
+        return { ok: true, events: events };
+      }
+
+      advanceRoom(events);
+      rollDoors();
+      emit(events, { type: 'rooms' });
+      return { ok: true, events: events };
+    }
+
+    rollDoors();
+
+    return {
+      on: bus.on,
+      choose: choose,
+      getState: function () { return Object.assign({}, state); },
+      getDoors: function () { return doors.map(function (d) { return Object.assign({}, d); }); },
+      isOver: function () { return !!ended; },
+      xpNeeded: function () { return cfg.progression.xpNeeded(state.level); },
+      layout: cfg.layout
+    };
+  }
+
+  ns.createGame = createGame;
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  var W = 720, H = 400, GROUND = 330;
+
+  var PAL = {
+    h: "#2E7D32", H: "#66BB6A", s: "#F2C29B", k: "#1B1B1B",
+    b: "#8D5524", g: "#43A047", w: "#FFFFFF", p: "#E91E63",
+    y: "#FFD600", R: "#E53935", G: "#7CB342", d: "#4E342E",
+    c: "#90A4AE", o: "#FF9800", B: "#5D3A1A", v: "#CE93D8"
+  };
+
+  var SPR = {
+    hero: [
+      "..hhhhhh..", ".hhhhhhhhh", "HHHHHHHHHH", "..ssssss..", "..skssks..",
+      "..ssssss..", "...gggg...", ".gggggggg.", ".gbbbbbbg.", ".gbbbbbbg.",
+      "..bb..bb..", "..kk..kk.."
+    ],
+    foe: [
+      "...GGGG...", "..GGGGGG..", ".GGGGGGGG.", "GGwkGGwkGG",
+      "GGGGGGGGGG", "GGGGGGGGGG", ".GGGGGGGG.", "..GGGGGG.."
+    ],
+    boss: [
+      "yyyyyyyyyyyy", "..pGGGGGGp..", ".GGGGGGGGGG.", ".GGwkGGwkGG.",
+      "GGGGGGGGGGGG", "GGGGGGGGGGGG", ".GGGGGGGGGG.", "..GGGGGGGG.."
+    ],
+    potion: [
+      "...cc...", "..cccc..", "...cc...", "..gggg..",
+      ".gRRRRg.", ".gRRRRg.", ".gRRRRg.", "..gggg.."
+    ],
+    shrine: [
+      "....yy....", "..yyyyyy..", ".yyyddyyy.", ".yyyddyyy.", "..yyyyyy..",
+      "....yy....", "....gg....", "...gggg...", "..gg..gg..", "....gg...."
+    ]
+  };
+
+  var FOE_COLORS = ["#7CB342", "#26A69A", "#AB47BC", "#8D6E63"];
+
+  function spriteSize(rows, scale) {
+    var w = 0;
+    rows.forEach(function (r) { if (r.length > w) w = r.length; });
+    return { w: w * scale, h: rows.length * scale };
+  }
+
+  function drawSprite(ctx, rows, x, y, scale, overrides) {
+    for (var ry = 0; ry < rows.length; ry++) {
+      var row = rows[ry];
+      for (var rx = 0; rx < row.length; rx++) {
+        var ch = row.charAt(rx);
+        if (ch === ".") continue;
+        var col = (overrides && overrides[ch]) || PAL[ch];
+        if (!col) continue;
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round(x + rx * scale), Math.round(y + ry * scale), scale, scale);
+      }
+    }
+  }
+
+  function createScenery(seed) {
+    var rng = ns.createRng(seed || 7);
+    var tufts = [], flowers = [];
+    var i;
+    for (i = 0; i < 60; i++) tufts.push({ x: rng.int(0, W), y: rng.int(GROUND - 50, H - 10) });
+    for (i = 0; i < 18; i++) {
+      flowers.push({ x: rng.int(0, W), y: rng.int(GROUND - 40, H - 10), c: rng.pick(["#F06292", "#FFD54F", "#FFFFFF", "#BA68C8"]) });
+    }
+    return { tufts: tufts, flowers: flowers };
+  }
+
+  function drawBackground(ctx, view) {
+    var sky = ctx.createLinearGradient(0, 0, 0, GROUND - 60);
+    sky.addColorStop(0, "#9ED8F5");
+    sky.addColorStop(1, "#E8F8FF");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, GROUND - 60);
+
+    var pulse = Math.sin(view.time / 800) * 3;
+    ctx.fillStyle = "#FFE082";
+    ctx.beginPath(); ctx.arc(640, 60, 34 + pulse, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#FFFFFF";
+    [[90, 70, 0], [300, 42, 1]].forEach(function (c) {
+      var drift = Math.sin(view.time / 2000 + c[2]) * 8;
+      ctx.beginPath();
+      ctx.arc(c[0] + drift, c[1], 18, 0, Math.PI * 2);
+      ctx.arc(c[0] + 22 + drift, c[1] - 8, 22, 0, Math.PI * 2);
+      ctx.arc(c[0] + 46 + drift, c[1], 16, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    ctx.fillStyle = "#8BC34A";
+    ctx.fillRect(0, GROUND - 60, W, H - (GROUND - 60));
+    ctx.fillStyle = "#7CB342";
+    for (var y = GROUND - 60; y < H; y += 24) ctx.fillRect(0, y, W, 6);
+
+    ctx.fillStyle = "#558B2F";
+    view.scenery.tufts.forEach(function (t) {
+      ctx.fillRect(t.x, t.y, 2, 6);
+      ctx.fillRect(t.x + 3, t.y - 2, 2, 8);
+      ctx.fillRect(t.x + 6, t.y, 2, 6);
+    });
+    view.scenery.flowers.forEach(function (f) {
+      ctx.fillStyle = "#33691E";
+      ctx.fillRect(f.x, f.y, 2, 8);
+      ctx.fillStyle = f.c;
+      ctx.beginPath(); ctx.arc(f.x + 1, f.y - 1, 4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.fillStyle = "#D7B98E";
+    ctx.fillRect(0, GROUND, W, H - GROUND);
+    ctx.fillStyle = "#C4A374";
+    for (var x = 0; x < W; x += 40) ctx.fillRect(x + ((x / 40) % 2) * 20, GROUND + 14, 16, 4);
+  }
+
+  function drawGate(ctx, x, index, highlighted) {
+    ctx.fillStyle = "#2E7D32";
+    ctx.fillRect(x - 62, GROUND - 150, 124, 150);
+    ctx.beginPath(); ctx.arc(x, GROUND - 150, 62, Math.PI, 0); ctx.fill();
+
+    ctx.fillStyle = "#43A047";
+    for (var i = 0; i < 16; i++) {
+      ctx.fillRect(x - 56 + ((i * 37) % 112), GROUND - 200 + ((i * 53) % 140), 6, 4);
+    }
+
+    ctx.fillStyle = "#3E2723";
+    ctx.fillRect(x - 38, GROUND - 100, 76, 100);
+    ctx.beginPath(); ctx.arc(x, GROUND - 100, 38, Math.PI, 0); ctx.fill();
+
+    if (highlighted) {
+      ctx.strokeStyle = "#FFD54F";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(x, GROUND - 150, 70, Math.PI, 0);
+      ctx.lineTo(x + 70, GROUND - 150);
+      ctx.lineTo(x - 70, GROUND - 150);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.fillStyle = "#8D6E63";
+    ctx.fillRect(x - 30, GROUND + 6, 60, 22);
+    ctx.fillStyle = "#FFF8E1";
+    ctx.font = "700 14px Fredoka, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("GATE " + (index + 1), x, GROUND + 22);
+    ctx.textAlign = "left";
+  }
+
+  function drawDoorContents(ctx, view) {
+    view.doors.forEach(function (d, i) {
+      var x = view.gates[i].x;
+      var bob, size, shake = 0;
+      if (d.type === "enemy") {
+        var rows = d.boss ? SPR.boss : SPR.foe;
+        var scale = d.boss ? 4 : 5;
+        size = spriteSize(rows, scale);
+        bob = Math.sin(view.time / 300 + i) * 2;
+        if (view.enemyIndex === i && view.shakeEnemy > 0) shake = Math.round((Math.random() - 0.5) * 8);
+        var colorIdx = (d.enemyLevel || 1) % FOE_COLORS.length;
+        drawSprite(ctx, rows, x - size.w / 2 + shake, GROUND - size.h + bob - 2, scale,
+          { G: d.boss ? "#7CB342" : FOE_COLORS[colorIdx] });
+      } else {
+        var items = d.type === "potion" ? SPR.potion : SPR.shrine;
+        size = spriteSize(items, 5);
+        bob = Math.sin(view.time / 400 + i) * 3;
+        drawSprite(ctx, items, x - size.w / 2, GROUND - 40 - size.h / 2 + bob, 5);
+      }
+    });
+  }
+
+  function drawHero(ctx, view) {
+    var size = spriteSize(SPR.hero, 5);
+    var bob = Math.sin(view.time / 260) * 2;
+    var shake = view.shakeHero > 0 ? Math.round((Math.random() - 0.5) * 6) : 0;
+    var lunge = view.lunge * 14;
+    drawSprite(ctx, SPR.hero, view.heroX - size.w / 2 + lunge + shake, GROUND - size.h + bob - 2, 5);
+  }
+
+  function drawEffects(ctx, view) {
+    view.particles.forEach(function (p) {
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      ctx.fillStyle = p.c;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "center";
+    ctx.font = "700 22px Fredoka, sans-serif";
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#1B2A1B";
+    view.floaters.forEach(function (f) {
+      ctx.globalAlpha = Math.max(0, f.life / f.max);
+      ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.c;
+      ctx.fillText(f.text, f.x, f.y);
+    });
+    ctx.globalAlpha = 1;
+    ctx.textAlign = "left";
+  }
+
+  function drawHud(ctx, view) {
+    var h = view.hud;
+    ctx.fillStyle = "rgba(27,42,27,.7)";
+    ctx.fillRect(14, 14, 230, 30);
+    ctx.fillStyle = "#FFF8E1";
+    ctx.font = "600 15px Fredoka, sans-serif";
+    var where = h.boss ? "Floor BOSS" : "Floor " + h.floor + "  |  Room " + h.room + "/" + h.roomsPerFloor;
+    ctx.fillText(where, 24, 34);
+  }
+
+  var GardenTheme = {
+    name: "garden",
+    palette: PAL,
+    sprites: SPR,
+    createScenery: createScenery,
+    drawScene: function (ctx, view) {
+      ctx.clearRect(0, 0, W, H);
+      drawBackground(ctx, view);
+      view.gates.forEach(function (g, i) {
+        drawGate(ctx, g.x, i, view.active && view.hover === i);
+      });
+      drawDoorContents(ctx, view);
+      drawHero(ctx, view);
+      drawEffects(ctx, view);
+      drawHud(ctx, view);
+    }
+  };
+
+  ns.GardenTheme = GardenTheme;
+  ns.drawSprite = drawSprite;
+  ns.GARDEN_SIZE = { W: W, H: H, GROUND: GROUND };
+})(GDP);
+
+;
+var GDP = GDP || {};
+(function (ns) {
+  var SCRIPT = [
+    [["enemy", "potion", "shrine"], ["enemy", "enemy", "potion"], ["shrine", "enemy", "enemy"], ["enemy", "enemy", "enemy"], ["potion", "shrine", "enemy"]]
+  ];
+
+  // Strategy selection. Change one line to swap a mechanic; a fresh set is built for each run.
+  function buildConfig() {
+    return {
+      seed: Math.floor(Math.random() * 100000) + 1,
+      layout: ns.DEFAULT_LAYOUT,
+      spawn: new ns.RandomSpawn(),
+      // spawn: new ns.DeckSpawn(),
+      // spawn: new ns.ScriptedSpawn(SCRIPT),
+      combat: new ns.DiceCombat(),
+      // combat: new ns.TurnBasedCombat(),
+      reward: new ns.StandardRewards(),
+      // reward: new ns.GenerousRewards(),
+      scaling: new ns.LinearScaling(),
+      // scaling: new ns.ExponentialScaling(1.3),
+      progression: new ns.StandardProgression(),
+      // progression: new ns.SteepProgression(),
+      movement: new ns.WalkToGate(),
+      endCondition: new ns.BossKillWin()
+      // endCondition: new ns.EndlessMode()
+    };
+  }
+
+  var theme = ns.GardenTheme;
+  var cv = document.getElementById("scene");
+  var ctx = cv.getContext("2d");
+  var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var scenery = theme.createScenery(7);
+
+  var game = null, shown = [], busy = false, hover = -1, time = 0;
+  var fx = { heroX: 80, lunge: 0, shakeHero: 0, shakeEnemy: 0, enemyIndex: -1, particles: [], floaters: [] };
+
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, reduced ? 0 : ms); }); }
+
+  function tween(obj, key, to, ms) {
+    return new Promise(function (res) {
+      if (reduced || !ms) { obj[key] = to; return res(); }
+      var from = obj[key], start = performance.now();
+      (function step(now) {
+        var t = Math.min(1, (now - start) / ms);
+        var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        obj[key] = from + (to - from) * e;
+        if (t < 1) requestAnimationFrame(step); else res();
+      })(performance.now());
+    });
+  }
+
+  function particlesAt(x, y, colors, n) {
+    for (var i = 0; i < n; i++) {
+      fx.particles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 4 - 1,
+        r: 2 + Math.round(Math.random() * 2), c: colors[i % colors.length], life: 700, max: 700 });
+    }
+  }
+  function floatText(text, x, y, c) { fx.floaters.push({ text: text, x: x, y: y, c: c, life: 1000, max: 1000 }); }
+
+  function addLog(text) {
+    var log = document.getElementById("log");
+    var p = document.createElement("p");
+    p.textContent = text;
+    log.appendChild(p);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function canAct() { return !busy && game && !game.isOver(); }
+
+  function renderStats() {
+    var s = game.getState();
+    document.getElementById("lvl").textContent = s.level;
+    document.getElementById("floor").textContent = s.boss ? "BOSS" : s.floor + "/" + s.maxFloor;
+    document.getElementById("room").textContent = s.boss ? "-" : s.room + "/" + s.roomsPerFloor;
+    document.getElementById("power").textContent = ns.power(s);
+    document.getElementById("hpText").textContent = s.hp + " / " + s.maxHp;
+    document.getElementById("hpBar").style.width = Math.max(0, (s.hp / s.maxHp) * 100) + "%";
+    document.getElementById("xpText").textContent = s.xp + " / " + game.xpNeeded();
+    document.getElementById("xpBar").style.width = Math.min(100, (s.xp / game.xpNeeded()) * 100) + "%";
+    var wrap = document.getElementById("doors");
+    wrap.innerHTML = "";
+    shown.forEach(function (d, i) {
+      var label = d.type === "enemy" ? (d.boss ? "Boss" : "Foe") : d.type === "potion" ? "Potion" : d.type === "shrine" ? "Shrine" : "Empty";
+      var detail = d.type === "enemy" ? "Level " + d.enemyLevel : d.type === "potion" ? "Restore 10 HP" : "+1 power";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = (i + 1) + ". " + label + " (" + detail + ")";
+      btn.disabled = !canAct();
+      btn.addEventListener("click", function () { choose(i); });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function describe(ev) {
+    switch (ev.type) {
+      case "fight":
+        if (ev.won) return (ev.boss ? "You defeat the boss!" : "You defeat a foe (Lv " + ev.enemyLevel + ").") + " You lose " + ev.damage + " HP.";
+        return (ev.boss ? "The boss" : "A foe (Lv " + ev.enemyLevel + ")") + " overpowers you for " + ev.damage + " damage.";
+      case "xp": return "+" + ev.amount + " XP.";
+      case "heal": return "A healing potion restores " + ev.amount + " HP.";
+      case "power": return "A garden shrine blesses you. Power +" + ev.amount + ".";
+      case "levelup": return "LEVEL UP! You are now level " + ev.level + ".";
+      case "floor": return "You descend to floor " + ev.floor + ".";
+      case "boss": return "The boss awakens in the heart of the garden!";
+      default: return null;
+    }
+  }
+
+  async function playEvents(events, index) {
+    var ended = null;
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i];
+      if (ev.type === "move") {
+        await tween(fx, "heroX", ev.x, ev.duration);
+        continue;
+      }
+      if (ev.type === "fight") {
+        fx.lunge = 1; await wait(180); fx.lunge = 0;
+        fx.enemyIndex = index;
+        if (ev.won) {
+          fx.shakeEnemy = 350;
+          particlesAt(game.layout.gates[index].x - 10, 270, ["#7CB342", "#F06292", "#FFD54F"], 18);
+          floatText("-" + ev.damage, game.layout.gates[index].x - 10, 240, "#FF8A80");
+        } else {
+          fx.shakeHero = 350;
+          particlesAt(fx.heroX, 290, ["#E53935", "#FFFFFF"], 12);
+          floatText("-" + ev.damage, fx.heroX, 250, "#FF8A80");
+        }
+      }
+      if (ev.type === "xp") floatText("+" + ev.amount + " XP", game.layout.gates[index].x, 230, "#FFD54F");
+      if (ev.type === "heal") floatText("+" + ev.amount + " HP", game.layout.gates[index].x, 230, "#A5D6A7");
+      if (ev.type === "power") floatText("+1 Power", game.layout.gates[index].x, 220, "#FFF59D");
+      if (ev.type === "levelup") floatText("LEVEL UP!", fx.heroX, 220, "#FFD54F");
+      if (ev.type === "end") ended = ev.result;
+      var text = describe(ev);
+      if (text) addLog(text);
+      await wait(reduced ? 0 : 350);
+    }
+    return ended;
+  }
+
+  async function choose(index) {
+    if (!canAct()) return;
+    busy = true;
+    var result = game.choose(index);
+    if (!result.ok) { busy = false; return; }
+    var ended = await playEvents(result.events, index);
+    if (!ended) await tween(fx, "heroX", game.layout.homeX, 500);
+    fx.enemyIndex = -1;
+    shown = game.getDoors();
+    busy = false;
+    renderStats();
+    if (ended) showEnd(ended);
+  }
+
+  function showEnd(result) {
+    var s = game.getState();
+    document.getElementById("endTitle").textContent = result === "won" ? "Victory!" : "Defeated";
+    document.getElementById("endText").textContent = result === "won"
+      ? "You defeated the boss and cleared the garden at level " + s.level + "."
+      : "Your gardener fell on floor " + s.floor + ", room " + s.room + " at level " + s.level + ".";
+    document.getElementById("overlay").classList.add("show");
+  }
+
+  function newGame() {
+    game = ns.createGame(buildConfig());
+    shown = game.getDoors();
+    fx.heroX = game.layout.homeX;
+    fx.particles = []; fx.floaters = []; fx.lunge = 0; fx.shakeHero = 0; fx.shakeEnemy = 0; fx.enemyIndex = -1;
+    busy = false;
+    document.getElementById("overlay").classList.remove("show");
+    document.getElementById("log").innerHTML = "";
+    addLog("You step into the garden at level 2. Choose a gate wisely.");
+    renderStats();
+  }
+
+  function toCanvas(e) {
+    var r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * ns.GARDEN_SIZE.W / r.width, y: (e.clientY - r.top) * ns.GARDEN_SIZE.H / r.height };
+  }
+  function gateAt(p) {
+    var hit = -1;
+    game.layout.gates.forEach(function (g, i) {
+      if (Math.abs(p.x - g.x) < 62 && p.y > 118 && p.y < 360) hit = i;
+    });
+    return hit;
+  }
+
+  cv.addEventListener("mousemove", function (e) {
+    hover = gateAt(toCanvas(e));
+    cv.style.cursor = hover >= 0 && canAct() ? "pointer" : "default";
+  });
+  cv.addEventListener("mouseleave", function () { hover = -1; });
+  cv.addEventListener("click", function (e) {
+    var i = gateAt(toCanvas(e));
+    if (i >= 0) choose(i);
+  });
+  window.addEventListener("keydown", function (e) {
+    var n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 3) choose(n - 1);
+  });
+  document.getElementById("restart").addEventListener("click", newGame);
+
+  var last = performance.now();
+  function frame(now) {
+    var dt = Math.min(50, now - last);
+    last = now;
+    time += dt;
+    fx.particles = fx.particles.filter(function (p) { return p.life > 0; });
+    fx.particles.forEach(function (p) { p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.vy += 0.05 * dt / 16; p.life -= dt; });
+    fx.floaters = fx.floaters.filter(function (f) { return f.life > 0; });
+    fx.floaters.forEach(function (f) { f.y -= 0.05 * dt; f.life -= dt; });
+    if (fx.shakeHero > 0) fx.shakeHero -= dt;
+    if (fx.shakeEnemy > 0) fx.shakeEnemy -= dt;
+
+    var s = game ? game.getState() : null;
+    if (s) {
+      theme.drawScene(ctx, {
+        time: time, scenery: scenery, gates: game.layout.gates, doors: shown,
+        hover: hover, active: canAct(), heroX: fx.heroX, lunge: fx.lunge,
+        shakeHero: fx.shakeHero, shakeEnemy: fx.shakeEnemy, enemyIndex: fx.enemyIndex,
+        particles: fx.particles, floaters: fx.floaters,
+        hud: { boss: s.boss, floor: s.floor, room: s.room, roomsPerFloor: s.roomsPerFloor }
+      });
+    }
+    requestAnimationFrame(frame);
+  }
+
+  newGame();
+  requestAnimationFrame(frame);
+})(GDP);
+
+</script>
+</body>
+</html>

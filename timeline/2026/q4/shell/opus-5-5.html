@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>CLOUDSHELL /// TERMINAL</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;800&family=Space+Grotesk:wght@500;700&family=Archivo+Black&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --ink: #0a0a0a;
+      --paper: #fff8e7;
+      --yellow: #ffe600;
+      --pink: #ff5caa;
+      --cyan: #3de0ff;
+      --lime: #a6ff00;
+      --orange: #ff7a1a;
+      --violet: #9b6bff;
+      --red: #ff3b3b;
+      --b: 3px solid var(--ink);
+      --sh: 5px 5px 0 var(--ink);
+      --sh-sm: 3px 3px 0 var(--ink);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+      font-family: 'Space Grotesk', system-ui, sans-serif; color: var(--ink);
+      background-color: var(--yellow);
+      background-image:
+        linear-gradient(var(--ink) 1.5px, transparent 1.5px),
+        linear-gradient(90deg, var(--ink) 1.5px, transparent 1.5px);
+      background-size: 32px 32px; background-position: -1px -1px;
+      touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+    button:focus-visible, .tab:focus-visible { outline: 3px dashed var(--ink); outline-offset: 3px; }
+
+    /* ---------- brutal button ---------- */
+    .bx {
+      border: var(--b); box-shadow: var(--sh-sm); background: #fff;
+      font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 12px;
+      text-transform: uppercase; letter-spacing: .04em;
+      padding: 7px 12px; white-space: nowrap;
+      transition: transform .08s, box-shadow .08s, background .08s;
+    }
+    .bx:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--ink); }
+    .bx:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+    .bx:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: var(--sh-sm); }
+    .bx.pink { background: var(--pink); } .bx.cyan { background: var(--cyan); }
+    .bx.lime { background: var(--lime); } .bx.orange { background: var(--orange); }
+    .bx.violet { background: var(--violet); color: #fff; } .bx.ink { background: var(--ink); color: var(--yellow); }
+    .bx.on { background: var(--ink); color: var(--lime); transform: translate(3px, 3px); box-shadow: none; }
+
+    /* ---------- header ---------- */
+    header { flex: none; padding: 12px 14px 0; display: flex; flex-direction: column; gap: 10px; }
+    .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .logo {
+      font-family: 'Archivo Black', sans-serif; font-size: 22px; line-height: 1;
+      background: var(--ink); color: var(--yellow); padding: 8px 12px;
+      border: var(--b); box-shadow: 5px 5px 0 var(--pink); transform: rotate(-2deg);
+    }
+    .logo span { color: var(--pink); }
+    .status {
+      display: flex; align-items: center; gap: 8px; padding: 6px 10px;
+      border: var(--b); box-shadow: var(--sh-sm); background: var(--lime);
+      font: 800 11px 'JetBrains Mono', monospace; letter-spacing: .1em; transform: rotate(1.5deg);
+    }
+    .status .dot { width: 11px; height: 11px; border: 2px solid var(--ink); background: var(--ink); animation: blink 1s steps(2) infinite; }
+    .status.connecting { background: var(--orange); }
+    .status.disconnected { background: var(--red); color: #fff; }
+    .status.disconnected .dot { background: #fff; }
+    @keyframes blink { 50% { opacity: 0; } }
+    .host {
+      font: 700 12px 'JetBrains Mono', monospace; background: #fff; border: var(--b);
+      padding: 6px 10px; box-shadow: var(--sh-sm); overflow: hidden; text-overflow: ellipsis; max-width: 40vw;
+    }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    /* ---------- tabs ---------- */
+    .tabsrow { display: flex; align-items: flex-end; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 4px 0; }
+    .tabsrow::-webkit-scrollbar { display: none; }
+    #tabbar { display: flex; gap: 8px; align-items: flex-end; }
+    .tab {
+      display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+      border: var(--b); border-bottom: 0; background: #fff;
+      font: 800 12px 'JetBrains Mono', monospace; cursor: pointer; white-space: nowrap;
+      transform: translateY(4px); transition: transform .1s;
+    }
+    .tab:hover { transform: translateY(0); }
+    .tab.active { background: var(--pink); transform: translateY(0); padding-bottom: 12px; }
+    .tab .x {
+      width: 20px; height: 20px; display: grid; place-items: center; border: 2px solid var(--ink);
+      background: #fff; font-size: 13px; line-height: 1;
+    }
+    .tab .x:hover { background: var(--ink); color: var(--yellow); }
+    .newtab { font-size: 16px; padding: 4px 12px; margin-bottom: 6px; }
+
+    /* ---------- terminal frame ---------- */
+    main { flex: 1; min-height: 0; padding: 0 14px 12px; display: flex; }
+    .frame {
+      flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative;
+      border: 4px solid var(--ink); box-shadow: 9px 9px 0 var(--ink); background: var(--ink);
+    }
+    .framebar {
+      flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: var(--cyan); border-bottom: 4px solid var(--ink); padding: 6px 10px;
+      font: 800 11px 'JetBrains Mono', monospace; letter-spacing: .08em;
+    }
+    .lights { display: flex; gap: 6px; }
+    .lights i { width: 14px; height: 14px; border: 2.5px solid var(--ink); display: block; }
+    .lights i:nth-child(1) { background: var(--red); } .lights i:nth-child(2) { background: var(--yellow); } .lights i:nth-child(3) { background: var(--lime); }
+    .marquee { flex: 1; overflow: hidden; white-space: nowrap; mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+    .marquee span { display: inline-block; padding-left: 100%; animation: scroll 22s linear infinite; }
+    @keyframes scroll { to { transform: translateX(-100%); } }
+    #terminal-container { flex: 1; min-height: 0; position: relative; margin: 10px; }
+    .term-pane { position: absolute; inset: 0; }
+    .term-pane.hidden { display: none; }
+    .sticker {
+      position: absolute; right: -12px; top: -22px; z-index: 5; pointer-events: none;
+      background: var(--lime); border: var(--b); box-shadow: var(--sh-sm);
+      font: 900 11px 'Archivo Black', sans-serif; padding: 6px 10px; transform: rotate(8deg);
+    }
+
+    .xterm-viewport::-webkit-scrollbar { width: 12px; }
+    .xterm-viewport::-webkit-scrollbar-track { background: #111; }
+    .xterm-viewport::-webkit-scrollbar-thumb { background: var(--yellow); border: 3px solid #111; }
+
+    /* ---------- drop overlay ---------- */
+    #drop {
+      position: absolute; inset: 0; z-index: 20; display: none; place-items: center;
+      background: repeating-linear-gradient(45deg, var(--pink) 0 22px, var(--yellow) 22px 44px);
+    }
+    #drop.show { display: grid; }
+    #drop div {
+      background: #fff; border: 4px solid var(--ink); box-shadow: 9px 9px 0 var(--ink);
+      padding: 22px 28px; font: 900 26px 'Archivo Black', sans-serif; transform: rotate(-3deg); text-align: center;
+    }
+    #drop small { display: block; font: 700 12px 'JetBrains Mono', monospace; margin-top: 6px; }
+
+    /* ---------- upload toasts ---------- */
+    #toasts { position: fixed; right: 18px; bottom: 76px; z-index: 50; display: flex; flex-direction: column; gap: 10px; width: min(340px, calc(100vw - 36px)); }
+    .toast {
+      background: #fff; border: var(--b); box-shadow: var(--sh); padding: 10px 12px;
+      font: 700 12px 'JetBrains Mono', monospace; animation: pop .18s ease-out;
+    }
+    .toast.ok { background: var(--lime); } .toast.err { background: var(--red); color: #fff; }
+    .toast .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 6px; }
+    .toast .bar { height: 14px; border: 2.5px solid var(--ink); background: #fff; }
+    .toast .bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(45deg, var(--ink) 0 6px, var(--pink) 6px 12px); transition: width .15s; }
+    @keyframes pop { from { transform: translate(8px, 8px) rotate(2deg); opacity: 0; } }
+
+    /* ---------- quick keys ---------- */
+    .keys {
+      flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      overflow-x: auto; background: var(--ink); border-top: 4px solid var(--ink);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .keys .grp { display: flex; gap: 8px; }
+    .keys .bx { border-color: #fff; box-shadow: 3px 3px 0 var(--pink); padding: 6px 10px; }
+    .keys .bx:hover { box-shadow: 5px 5px 0 var(--pink); }
+    .keys .bx:active { box-shadow: none; }
+    .keys .bx.on { color: var(--ink); background: var(--lime); }
+
+    #fileInput { display: none; }
+
+    @media (max-width: 640px) {
+      .host, .marquee, .sticker { display: none; }
+      .logo { font-size: 16px; }
+      .bx .lbl { display: none; }
+      main { padding: 0 8px 10px; }
+      header { padding: 10px 8px 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="top">
+      <div class="brand">
+        <div class="logo">CLOUD<span>/</span>SHELL</div>
+        <div id="status-badge" class="status connecting" role="status" aria-live="polite">
+          <span class="dot"></span><span id="status-text">CONNECTING</span>
+        </div>
+        <div id="host-label" class="host" title="">localhost</div>
+      </div>
+
+      <div class="controls">
+        <button id="upload-btn" class="bx lime" title="Upload file(s) to the server (or drag & drop onto the terminal)">⬆ <span class="lbl">Upload</span></button>
+        <button id="clear-btn" class="bx cyan" title="Clear screen">✖ <span class="lbl">Clear</span></button>
+        <button id="reconnect-btn" class="bx orange" title="Reconnect this tab">⚡ <span class="lbl">Restart</span></button>
+        <button id="logout-btn" class="bx ink" title="Log out">⏻ <span class="lbl">Logout</span></button>
+      </div>
+    </div>
+
+    <div class="tabsrow">
+      <div id="tabbar" role="tablist"></div>
+      <button id="newtab-btn" class="bx pink newtab" title="New tab" aria-label="New tab">+</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="frame" id="frame">
+      <div class="sticker">100% RAW</div>
+      <div class="framebar">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="marquee"><span>★ NO RULES JUST ROOT ★ DRAG FILES HERE TO UPLOAD ★ CTRL+SHIFT+C / V TO COPY &amp; PASTE ★ SELECTION AUTO-COPIES ★ STAY BRUTAL ★</span></div>
+        <div id="proto-label">TLS</div>
+      </div>
+      <div id="terminal-container"></div>
+      <div id="drop"><div>DROP IT LIKE IT'S HOT 🔥<small>files go straight to the server</small></div></div>
+    </div>
+  </main>
+
+  <div class="keys">
+    <div class="grp">
+      <button data-key="esc" class="key-btn bx">ESC</button>
+      <button id="mod-ctrl" class="bx">CTRL</button>
+      <button id="mod-shift" class="bx">SHIFT</button>
+      <button data-key="tab" class="key-btn bx">TAB</button>
+      <button data-key="ctrld" class="key-btn bx pink">CTRL+D</button>
+      <button data-key="vimquit" class="key-btn bx yellow" style="background:var(--yellow)">:q!</button>
+      <button data-key="nanoquit" class="key-btn bx cyan">NANO-X</button>
+      <button data-key="|" class="key-btn bx">|</button>
+      <button data-key="~" class="key-btn bx">~</button>
+      <button data-key="/" class="key-btn bx">/</button>
+      <button data-key="-" class="key-btn bx">-</button>
+    </div>
+    <div class="grp">
+      <button data-key="up" class="key-btn bx lime" aria-label="Up">↑</button>
+      <button data-key="down" class="key-btn bx lime" aria-label="Down">↓</button>
+      <button data-key="left" class="key-btn bx lime" aria-label="Left">←</button>
+      <button data-key="right" class="key-btn bx lime" aria-label="Right">→</button>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" multiple>
+  <div id="toasts" aria-live="polite"></div>
+
+  <script>
+  /* =========================================================
+     CONFIG — upload contract for the backend
+     POST {UPLOAD_URL}?token=...&session=...   multipart/form-data, field "file"
+     Expected JSON response (optional): { "path": "/home/raja/uploads/foo.txt" }
+     If "path" is returned, it is typed into the prompt (no Enter).
+     ========================================================= */
+    const UPLOAD_URL = '/upload';
+    const MAX_UPLOAD_MB = 512;
+
+    /* ---------- load xterm: embedded /vendor first, CDN fallback ---------- */
+    function loadCSS(href) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
+    function loadJS(src) {
+      return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    }
+    async function loadXterm() {
+      try {
+        await loadJS('/vendor/xterm.min.js'); await loadJS('/vendor/addon-fit.min.js'); loadCSS('/vendor/xterm.min.css');
+      } catch (_) {
+        loadCSS('https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css');
+        await loadJS('https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js');
+        await loadJS('https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.js');
+      }
+    }
+
+    const params = new URLSearchParams(location.search);
+    const token = params.get('token') || '';
+    function wsUrl(tab) {
+      const p = new URLSearchParams();
+      if (token) p.set('token', token);
+      if (tab.sessionId) p.set('session', tab.sessionId);
+      const qs = p.toString();
+      return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws' + (qs ? '?' + qs : '');
+    }
+    function saveSessions() {
+      try { sessionStorage.setItem('tl-sessions', JSON.stringify(tabs.filter(t => t.sessionId).map(t => ({ id: t.sessionId, title: t.title })))); } catch (_) {}
+    }
+
+    const hostEl = document.getElementById('host-label');
+    hostEl.textContent = location.hostname || 'localhost';
+    hostEl.title = location.host;
+    document.getElementById('proto-label').textContent = location.protocol === 'https:' ? '🔒 TLS' : '⚠ PLAIN';
+
+    // Brutal terminal palette: pure black, neon ANSI
+    const termTheme = {
+      background: '#0a0a0a', foreground: '#fff8e7', cursor: '#ffe600', cursorAccent: '#0a0a0a',
+      selectionBackground: '#ff5caa', selectionForeground: '#0a0a0a',
+      black: '#1a1a1a', red: '#ff3b3b', green: '#a6ff00', yellow: '#ffe600', blue: '#3d8bff',
+      magenta: '#ff5caa', cyan: '#3de0ff', white: '#fff8e7',
+      brightBlack: '#7a7a7a', brightRed: '#ff6b6b', brightGreen: '#c6ff4d', brightYellow: '#fff27a',
+      brightBlue: '#7ab0ff', brightMagenta: '#ff8cc6', brightCyan: '#8aeeff', brightWhite: '#ffffff'
+    };
+
+    let tabs = [], activeId = null, tabSeq = 0;
+    const activeTab = () => tabs.find(t => t.id === activeId);
+
+    function setStatus(tab) {
+      if (tab.id !== activeId) return;
+      const badge = document.getElementById('status-badge');
+      badge.className = 'status ' + (tab.status === 'connected' ? '' : tab.status);
+      document.getElementById('status-text').textContent = (tab.status || 'disconnected').toUpperCase();
+    }
+
+    function renderTabBar() {
+      const bar = document.getElementById('tabbar');
+      bar.innerHTML = '';
+      for (const t of tabs) {
+        const el = document.createElement('div');
+        const on = t.id === activeId;
+        el.className = 'tab' + (on ? ' active' : '');
+        el.setAttribute('role', 'tab'); el.setAttribute('aria-selected', on); el.tabIndex = 0;
+        el.innerHTML = '<span>' + (on ? '▶' : '▷') + '</span><span>' + t.id + ': ' + t.title + '</span>' +
+                       '<span class="x" data-close="1" title="Close tab">×</span>';
+        el.addEventListener('click', e => e.target.dataset.close ? closeTab(t.id) : activateTab(t.id));
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activateTab(t.id); } });
+        bar.appendChild(el);
+      }
+    }
+
+    function activateTab(id) {
+      const t = tabs.find(x => x.id === id);
+      if (!t) return;
+      activeId = id;
+      for (const x of tabs) x.container.classList.toggle('hidden', x.id !== id);
+      renderTabBar(); setStatus(t); t.fit.fit();
+      if (t.status === 'connected') t.term.focus();
+    }
+
+    function send(tab, obj) { if (tab.ws && tab.ws.readyState === 1) tab.ws.send(JSON.stringify(obj)); }
+
+    function connect(tab) {
+      tab.status = 'connecting'; setStatus(tab);
+      const ws = new WebSocket(wsUrl(tab));
+      tab.ws = ws; ws.binaryType = 'arraybuffer';
+      ws.onopen = () => {
+        if (tab.ws !== ws) return;
+        tab.status = 'connected'; setStatus(tab); tab.fit.fit();
+        send(tab, { type: 'resize', cols: tab.term.cols, rows: tab.term.rows });
+        tab.term.focus();
+      };
+      ws.onmessage = e => {
+        if (tab.ws !== ws) return;
+        if (e.data instanceof ArrayBuffer) tab.term.write(new Uint8Array(e.data));
+        else { try { const c = JSON.parse(e.data); if (c.type === 'session' && c.id) { tab.sessionId = c.id; saveSessions(); } } catch (_) {} }
+      };
+      ws.onclose = () => {
+        if (tab.ws !== ws) return;
+        tab.status = 'disconnected'; setStatus(tab);
+        tab.term.write('\r\n\x1b[41;97;1m DISCONNECTED \x1b[0m\x1b[93m hit ⚡ RESTART to reconnect\x1b[0m\r\n');
+      };
+      ws.onerror = () => { try { ws.close(); } catch (_) {} };
+    }
+
+    function createTab(title, sessionId) {
+      const id = ++tabSeq;
+      const container = document.createElement('div');
+      container.className = 'term-pane hidden';
+      document.getElementById('terminal-container').appendChild(container);
+
+      const term = new Terminal({
+        theme: termTheme, fontFamily: "'JetBrains Mono', monospace",
+        fontSize: window.innerWidth < 640 ? 12 : 14, fontWeight: 400, fontWeightBold: 800,
+        lineHeight: 1.25, cursorBlink: true, cursorStyle: 'block', scrollback: 2000, allowProposedApi: true
+      });
+      const fit = new FitAddon.FitAddon();
+      term.loadAddon(fit);
+
+      const tab = { id, title: title || 'shell', term, fit, container, ws: null, sessionId: sessionId || null, status: 'connecting' };
+      tabs.push(tab);
+      activateTab(id);
+      term.open(container); fit.fit();
+
+      term.onData(d => handleData(tab, d));
+      term.onResize(({ cols, rows }) => send(tab, { type: 'resize', cols, rows }));
+      term.onSelectionChange(() => { if (term.hasSelection() && navigator.clipboard) navigator.clipboard.writeText(term.getSelection()).catch(() => {}); });
+
+      connect(tab); term.focus();
+      return tab;
+    }
+
+    function closeTab(id) {
+      const idx = tabs.findIndex(t => t.id === id);
+      if (idx === -1) return;
+      const t = tabs[idx];
+      if (t.ws && t.ws.readyState === 1) { try { t.ws.send(JSON.stringify({ type: 'kill' })); } catch (_) {} }
+      if (t.ws) { t.ws.onclose = null; try { t.ws.close(); } catch (_) {} }
+      t.term.dispose(); t.container.remove(); tabs.splice(idx, 1); saveSessions();
+      if (tabs.length === 0) { createTab(); return; }
+      if (activeId === id) activateTab(tabs[Math.min(idx, tabs.length - 1)].id); else renderTabBar();
+    }
+
+    function refitActive() { const t = activeTab(); if (t && t.status === 'connected') t.fit.fit(); }
+    window.addEventListener('resize', refitActive);
+    if (window.ResizeObserver) new ResizeObserver(refitActive).observe(document.getElementById('terminal-container'));
+
+    window.addEventListener('pagehide', () => { for (const t of tabs) if (t.ws) { t.ws.onclose = null; try { t.ws.close(); } catch (_) {} } });
+
+    // Ctrl+Shift+C/V, Ctrl+C copies when selection exists
+    window.addEventListener('keydown', e => {
+      if (!e.ctrlKey || e.altKey || e.metaKey) return;
+      const t = activeTab(); if (!t) return;
+      const key = e.key.toLowerCase();
+      if (key === 'c' && (e.shiftKey || t.term.hasSelection())) {
+        const text = t.term.getSelection();
+        if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+        t.term.clearSelection(); e.preventDefault(); e.stopPropagation();
+      } else if (e.shiftKey && key === 'v' && navigator.clipboard) {
+        navigator.clipboard.readText().then(text => { if (text) send(t, { type: 'input', data: text }); }).catch(() => {});
+        e.preventDefault(); e.stopPropagation();
+      }
+    }, true);
+
+    /* ---------- quick keys + sticky modifiers ---------- */
+    const KEYS = { esc: '\x1b', tab: '\t', ctrld: '\x04', vimquit: '\x1b:qa!\r', nanoquit: '\x18n' };
+    const mods = { ctrl: false, shift: false };
+    const CTRL_CHARS = { a:'\x01', b:'\x02', c:'\x03', d:'\x04', e:'\x05', f:'\x06', h:'\x08', k:'\x0b', l:'\x0c', n:'\x0e', p:'\x10', r:'\x12', t:'\x14', u:'\x15', w:'\x17', x:'\x18', y:'\x19', z:'\x1a' };
+    function updateModBtns() {
+      document.getElementById('mod-ctrl').classList.toggle('on', mods.ctrl);
+      document.getElementById('mod-shift').classList.toggle('on', mods.shift);
+    }
+    function clearMods() { mods.ctrl = mods.shift = false; updateModBtns(); }
+    for (const m of ['ctrl', 'shift']) {
+      document.getElementById('mod-' + m).addEventListener('click', () => { mods[m] = !mods[m]; updateModBtns(); const t = activeTab(); if (t) t.term.focus(); });
+    }
+    function handleData(tab, d) {
+      if (mods.ctrl && d.length === 1) { const out = CTRL_CHARS[d.toLowerCase()]; if (out) { clearMods(); send(tab, { type: 'input', data: out }); return; } }
+      if (mods.ctrl || mods.shift) clearMods();
+      send(tab, { type: 'input', data: d });
+    }
+    function arrowSeq(base) { let m = 1; if (mods.shift) m += 1; if (mods.ctrl) m += 4; clearMods(); return m === 1 ? '\x1b[' + base : '\x1b[1;' + m + base; }
+    document.querySelectorAll('.key-btn').forEach(btn => btn.addEventListener('click', () => {
+      const k = btn.dataset.key, t = activeTab(); if (!t) return;
+      const arrows = { up: 'A', down: 'B', left: 'D', right: 'C' };
+      let data;
+      if (arrows[k]) data = arrowSeq(arrows[k]); else { data = KEYS[k] || k; clearMods(); }
+      send(t, { type: 'input', data }); t.term.focus();
+    }));
+
+    document.getElementById('clear-btn').addEventListener('click', () => { const t = activeTab(); if (t) { t.term.clear(); t.term.focus(); } });
+    document.getElementById('reconnect-btn').addEventListener('click', () => {
+      const t = activeTab(); if (!t) return;
+      if (t.ws) { t.ws.onclose = null; try { t.ws.close(); } catch (_) {} }
+      connect(t); t.term.focus();
+    });
+    document.getElementById('logout-btn').addEventListener('click', () => { location.href = '/logout'; });
+    document.getElementById('newtab-btn').addEventListener('click', () => createTab());
+
+    /* =========================================================
+       UPLOAD — button, file picker, drag & drop
+       ========================================================= */
+    const fileInput = document.getElementById('fileInput');
+    const toasts = document.getElementById('toasts');
+    document.getElementById('upload-btn').addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => { uploadFiles([...fileInput.files]); fileInput.value = ''; });
+
+    const frame = document.getElementById('frame'), drop = document.getElementById('drop');
+    let dragDepth = 0;
+    frame.addEventListener('dragenter', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); dragDepth++; drop.classList.add('show'); } });
+    frame.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+    frame.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; drop.classList.remove('show'); } });
+    frame.addEventListener('drop', e => {
+      e.preventDefault(); dragDepth = 0; drop.classList.remove('show');
+      if (e.dataTransfer.files.length) uploadFiles([...e.dataTransfer.files]);
+    });
+
+    function makeToast(name) {
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.innerHTML = '<div class="name"></div><div class="bar"><i></i></div>';
+      el.querySelector('.name').textContent = '⬆ ' + name;
+      toasts.appendChild(el);
+      return {
+        progress: p => { el.querySelector('i').style.width = Math.round(p * 100) + '%'; },
+        done: (ok, msg) => {
+          el.classList.add(ok ? 'ok' : 'err');
+          el.querySelector('.name').textContent = (ok ? '✔ ' : '✖ ') + msg;
+          el.querySelector('.bar').remove();
+          setTimeout(() => el.remove(), ok ? 3500 : 7000);
+        }
+      };
+    }
+
+    function uploadFiles(files) {
+      const t = activeTab();
+      for (const f of files) {
+        const toast = makeToast(f.name);
+        if (f.size > MAX_UPLOAD_MB * 1024 * 1024) { toast.done(false, f.name + ' > ' + MAX_UPLOAD_MB + 'MB'); continue; }
+
+        const q = new URLSearchParams();
+        if (token) q.set('token', token);
+        if (t && t.sessionId) q.set('session', t.sessionId);
+        const fd = new FormData();
+        fd.append('file', f, f.name);
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', UPLOAD_URL + (q.toString() ? '?' + q : ''));
+        xhr.upload.onprogress = e => { if (e.lengthComputable) toast.progress(e.loaded / e.total); };
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            let path = '';
+            try { path = JSON.parse(xhr.responseText).path || ''; } catch (_) {}
+            toast.done(true, path || f.name);
+            if (path && t) { send(t, { type: 'input', data: path.replace(/ /g, '\\ ') + ' ' }); t.term.focus(); }
+          } else {
+            toast.done(false, f.name + ' — HTTP ' + xhr.status + (xhr.status === 404 ? ' (no /upload endpoint yet)' : ''));
+          }
+        };
+        xhr.onerror = () => toast.done(false, f.name + ' — network error');
+        xhr.send(fd);
+      }
+    }
+
+    /* ---------- boot ---------- */
+    loadXterm().then(() => {
+      let saved = [];
+      try { saved = JSON.parse(sessionStorage.getItem('tl-sessions') || '[]'); } catch (_) {}
+      if (Array.isArray(saved) && saved.length) for (const s of saved) createTab(s.title, s.id);
+      else createTab();
+    }).catch(() => {
+      document.getElementById('terminal-container').innerHTML =
+        '<div style="color:#ffe600;font:800 14px JetBrains Mono,monospace;padding:16px">✖ COULD NOT LOAD XTERM.JS</div>';
+    });
+  </script>
+</body>
+</html>

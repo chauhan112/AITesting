@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TREE MAKER - Street Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Permanent+Marker&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.11"></script>
+<style>
+  :root {
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='.35'/></svg>");
+    --bg: #D9D4C7; --dot: rgba(0,0,0,.10); --paper: #F6F1E4; --ink: #111;
+    --a1: #E8322B; --a2: #FFD400; --a3: #1FB5E8; --sel: #FFD400;
+  }
+  /* Tag wall: cream concrete, cyan + yellow */
+  body.theme-tag   { --bg: #E9E4D6; --dot: rgba(31,181,232,.22); --a1: #1FB5E8; --a2: #FFD400; --a3: #E8322B; --sel: #FFD400; }
+  /* Neon subway: dark tunnel, hot pink + acid green */
+  body.theme-neon  { --bg: #0E0E10; --dot: rgba(255,46,196,.22); --paper: #F3F1EA; --a1: #FF2EC4; --a2: #B6FF2E; --a3: #22E4FF; --sel: #B6FF2E; }
+
+  body {
+    background-color: var(--bg);
+    background-image: var(--grain), radial-gradient(var(--dot) 1.4px, transparent 1.4px);
+    background-size: 180px 180px, 14px 14px;
+  }
+  .font-display { font-family: 'Anton', Impact, sans-serif; letter-spacing: .01em; }
+  .font-mono-ui { font-family: 'Space Mono', ui-monospace, Menlo, Consolas, monospace; }
+  .tag-marker { font-family: 'Permanent Marker', cursive; }
+  .ticker-track { animation: marquee 22s linear infinite; }
+  @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @keyframes flash { 0%,100% { background-color: var(--paper); } 30% { background-color: var(--a2); } }
+  .flash { animation: flash 1.2s ease; }
+  .text-shadow-pop { text-shadow: 3px 3px 0 var(--a3), -2px -2px 0 var(--a1); }
+  .toast-hidden { transform: translate(-50%, -160%); }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+  :focus-visible { outline: 3px solid var(--a3); outline-offset: 3px; }
+</style>
+</head>
+<body class="theme-spray font-mono-ui text-black text-sm leading-relaxed antialiased overflow-x-hidden min-h-screen">
+
+<div hidden id="presets"></div>
+
+<div class="max-w-[880px] mx-auto px-3.5 pb-32">
+
+  <!-- HEADER -->
+  <header class="bg-[var(--paper)] border-2 border-[var(--ink)] rounded-[6px_22px_6px_18px] shadow-[6px_6px_0_var(--ink)] p-3.5 mt-[18px] mb-3.5">
+    <div class="flex items-center gap-3">
+      <div class="w-[54px] h-[54px] shrink-0 grid place-items-center bg-[var(--a1)] border-2 border-[var(--ink)] rounded-[4px_14px_4px_14px] shadow-[3px_3px_0_var(--ink)] -rotate-6 font-display text-[28px]" aria-hidden="true">T</div>
+      <div>
+        <h1 class="font-display uppercase tracking-tight leading-[0.95] text-[clamp(1.6rem,5.5vw,2.6rem)] text-shadow-pop m-0">Tree<br>Maker</h1>
+        <div class="tag-marker text-[15px] mt-1 -rotate-2 inline-block">Tag it. Stack it. Own the wall.</div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 mt-3.5 pt-3.5 border-t-2 border-dashed border-[var(--ink)]">
+      <div class="flex gap-1.5" role="group" aria-label="Color theme">
+        <button class="swatch w-[34px] h-[34px] rounded-full border-2 border-[var(--ink)] shadow-[2px_2px_0_var(--ink)] hover:scale-110 transition" style="background:#E8322B" data-act="theme" data-theme="spray" aria-pressed="true" aria-label="Spray theme"></button>
+        <button class="swatch w-[34px] h-[34px] rounded-full border-2 border-[var(--ink)] shadow-[2px_2px_0_var(--ink)] hover:scale-110 transition" style="background:#1FB5E8" data-act="theme" data-theme="tag" aria-pressed="false" aria-label="Tag wall theme"></button>
+        <button class="swatch w-[34px] h-[34px] rounded-full border-2 border-[var(--ink)] shadow-[2px_2px_0_var(--ink)] hover:scale-110 transition" style="background:#FF2EC4" data-act="theme" data-theme="neon" aria-pressed="false" aria-label="Neon theme"></button>
+      </div>
+      <button id="badgeBtn" class="btn-neo text-[11px]" data-act="badge" aria-label="Cycle badge mode">Badge: count</button>
+      <span class="flex-1"></span>
+      <button class="btn-neo text-[11px]" data-act="search" aria-label="Search notes">Search</button>
+      <button class="btn-neo btn-accent text-[11px]" data-act="add-root"><span aria-hidden="true">+</span> <span>New root</span></button>
+    </div>
+  </header>
+
+  <!-- TICKER -->
+  <div class="overflow-hidden whitespace-nowrap bg-black text-[var(--a2)] border-y-2 border-black -rotate-1 mx-[-10px] mb-4" aria-hidden="true">
+    <div class="ticker-track inline-block py-1.5 font-display text-base uppercase tracking-wide" id="ticker"></div>
+  </div>
+
+  <!-- BREADCRUMBS -->
+  <nav id="crumbs" aria-label="Breadcrumb" class="flex items-center gap-1.5 overflow-x-auto p-2.5 mb-4 bg-[var(--paper)] border-2 border-[var(--ink)] rounded-[6px_22px_6px_18px] shadow-[6px_6px_0_var(--ink)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"></nav>
+
+  <!-- STATS -->
+  <div id="stats" class="text-[11px] font-bold uppercase mx-0.5 mb-2.5"></div>
+
+  <!-- TREE -->
+  <main id="tree" aria-live="polite"></main>
+</div>
+
+<!-- CLIPBOARD BAR -->
+<div id="clipbar" role="status" class="hidden fixed left-1/2 -translate-x-1/2 bottom-4 w-[min(580px,calc(100%-28px))] items-center justify-between gap-2.5 p-2.5 px-3 bg-[var(--a2)] border-2 border-[var(--ink)] rounded-[6px_18px_6px_18px] shadow-[6px_6px_0_var(--ink)] z-40">
+  <div class="min-w-0">
+    <div id="clipKicker" class="font-display text-xs uppercase">Copied</div>
+    <div id="clipName" class="font-bold text-[13px] truncate">Note</div>
+  </div>
+  <div class="flex gap-1.5 shrink-0">
+    <button class="btn-neo text-[11px] py-1.5 px-2.5" data-act="paste">Paste as root</button>
+    <button class="btn-neo btn-ghost text-[11px] py-1.5 px-2.5" data-act="clear-clip" aria-label="Clear clipboard">Clear</button>
+  </div>
+</div>
+
+<!-- OPS MODAL -->
+<div class="overlay hidden" id="ops" role="dialog" aria-modal="true" aria-labelledby="opsTitle">
+  <div class="dialog">
+    <div class="flex justify-between items-start gap-2.5">
+      <div class="min-w-0">
+        <div id="opsKicker" class="text-[10px] font-bold uppercase tracking-wider">Other operations</div>
+        <h2 id="opsTitle" class="font-display uppercase text-2xl leading-tight break-words m-0">Note</h2>
+      </div>
+      <button class="ib" data-act="close" data-modal="ops" aria-label="Close">&times;</button>
+    </div>
+    <div class="grid gap-2">
+      <button class="op" data-act="paste" id="opsPaste" hidden><span class="sym">&#8627;</span> Paste inside this note</button>
+      <button class="op" data-act="cut" id="opsCut"><span class="sym">&#9986;</span> Cut (move subtree)</button>
+      <button class="op" data-act="copy" id="opsCopy"><span class="sym">&#10697;</span> Deep copy subtree</button>
+      <button class="op op-danger" data-act="delete" id="opsDelete"><span class="sym">&#10005;</span> Buff out subtree</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDITOR SHEET -->
+<div class="overlay hidden justify-end p-0" id="editor" role="dialog" aria-modal="true" aria-labelledby="edTitleLabel">
+  <div class="bg-[var(--paper)] w-full max-w-[560px] h-full flex flex-col overflow-hidden border-l-4 border-[var(--ink)] shadow-[-8px_0_0_var(--ink)]">
+    <div class="flex justify-between items-center gap-2 px-3.5 py-3 border-b-2 border-[var(--ink)] bg-[var(--a2)]">
+      <button class="btn-neo text-[11px] py-1.5 px-2.5" data-act="close" data-modal="editor">&larr; Back</button>
+      <div class="flex items-center gap-2">
+        <span id="edStatus" class="text-[11px] font-bold uppercase">Up to date</span>
+        <button id="edSave" class="btn-neo btn-accent text-[11px] py-1.5 px-2.5" data-act="save" disabled>Save</button>
+      </div>
+    </div>
+    <div class="p-4 overflow-y-auto grid gap-4 content-start flex-1">
+      <div id="edPills" class="flex flex-wrap gap-1.5"></div>
+      <div>
+        <label class="label" for="edTitle" id="edTitleLabel">Title</label>
+        <input id="edTitle" type="text" class="field font-display uppercase text-2xl">
+      </div>
+      <div class="grid gap-1.5">
+        <label class="label" for="edContent">Content</label>
+        <textarea id="edContent" rows="12" placeholder="Spray your notes..." class="field resize-y leading-relaxed"></textarea>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CREATE MODAL -->
+<div class="overlay hidden" id="create" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+  <div class="dialog">
+    <div class="flex justify-between items-start gap-2.5">
+      <h2 id="createTitle" class="font-display uppercase text-2xl leading-tight m-0">New note</h2>
+      <button class="ib" data-act="close" data-modal="create" aria-label="Close">&times;</button>
+    </div>
+    <div>
+      <label class="label" for="newTitle">Title</label>
+      <input id="newTitle" type="text" placeholder="Name your piece..." class="field">
+    </div>
+    <div>
+      <label class="label" for="newContent">Content (optional)</label>
+      <textarea id="newContent" rows="3" placeholder="What's the message?" class="field"></textarea>
+    </div>
+    <div class="flex justify-end gap-2 flex-wrap">
+      <button class="btn-neo btn-ghost text-[11px] py-1.5 px-2.5" data-act="close" data-modal="create">Cancel</button>
+      <button class="btn-neo btn-accent" data-act="submit-create">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH MODAL -->
+<div class="overlay hidden items-start pt-[70px]" id="search" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+  <div class="dialog">
+    <div class="flex justify-between items-start gap-2.5">
+      <h2 id="searchTitle" class="font-display uppercase text-2xl leading-tight m-0">Find a piece</h2>
+      <button class="ib" data-act="close" data-modal="search" aria-label="Close">&times;</button>
+    </div>
+    <input id="searchInput" type="search" placeholder="Search title or content..." class="field">
+    <div id="results" class="grid gap-2 max-h-80 overflow-y-auto p-0.5"></div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="overlay hidden" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="dialog">
+    <h2 id="confirmTitle" class="font-display uppercase text-2xl m-0">Buff it out?</h2>
+    <p id="confirmText" class="m-0 font-bold">This cannot be undone.</p>
+    <div class="flex justify-end gap-2 flex-wrap">
+      <button class="btn-neo btn-ghost text-[11px] py-1.5 px-2.5" data-act="close" data-modal="confirm">Cancel</button>
+      <button class="btn-neo btn-danger" data-act="confirm-yes">Yes, buff it</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"
+     class="toast-hidden fixed top-3.5 left-1/2 bg-black text-white border-2 border-black rounded-[4px] shadow-[3px_3px_0_var(--a1)] px-3.5 py-2.5 font-bold text-[13px] z-[70] transition-transform duration-300 max-w-[calc(100%-28px)]"></div>
+
+<script>
+  /* ---------- Shared class presets (Tailwind) ---------- */
+  const CLS = {
+    btn: 'font-display uppercase tracking-wider text-sm bg-[var(--paper)] border-2 border-[var(--ink)] rounded-[4px_12px_4px_10px] shadow-[4px_4px_0_var(--ink)] px-3 py-1.5 cursor-pointer whitespace-nowrap transition-[transform,box-shadow,background] duration-100 hover:-rotate-2 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_var(--ink)] hover:bg-[var(--a2)] active:translate-x-1 active:translate-y-1 active:shadow-none active:rotate-0 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-[4px_4px_0_var(--ink)] disabled:bg-[var(--paper)] disabled:rotate-0',
+    ghost: 'bg-transparent border-transparent shadow-none hover:shadow-none hover:bg-transparent hover:rotate-0 hover:translate-x-0 hover:translate-y-0 hover:underline',
+    accent: 'bg-[var(--a1)] hover:bg-[var(--a2)]',
+    danger: 'bg-[#FF2D2D] text-white hover:bg-[#FF2D2D]',
+    ib: 'w-9 h-9 inline-flex items-center justify-center text-lg font-bold bg-[var(--paper)] border-2 border-[var(--ink)] rounded-full shadow-[2px_2px_0_var(--ink)] cursor-pointer transition-[transform,box-shadow,background] duration-100 hover:bg-[var(--a2)] hover:rotate-12 hover:shadow-[3px_3px_0_var(--ink)] active:translate-x-px active:translate-y-px active:shadow-none',
+    row: 'row-card flex items-center gap-2 px-2.5 py-2 mb-2.5 bg-[var(--paper)] border-2 border-[var(--ink)] rounded-[6px_16px_6px_14px] shadow-[4px_4px_0_var(--ink)] transition-[transform,box-shadow] duration-100 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_var(--ink)]',
+    chev: 'w-8 h-8 shrink-0 grid place-items-center bg-[var(--a3)] border-2 border-[var(--ink)] rounded-full text-base font-bold cursor-pointer shadow-[2px_2px_0_var(--ink)] hover:bg-[var(--a2)] disabled:bg-[var(--paper)] disabled:cursor-default disabled:shadow-none',
+    badge: 'shrink-0 font-mono-ui text-[11px] font-bold px-2 py-px border-2 border-[var(--ink)] rounded-[3px] bg-[var(--a2)] -rotate-3',
+    pill: 'font-mono-ui text-[11px] font-bold px-2 py-0.5 border-2 border-[var(--ink)] rounded-[3px] bg-[var(--paper)] -rotate-1',
+    field: 'w-full border-2 border-[var(--ink)] rounded-[4px] px-3 py-2.5 text-sm bg-white text-black shadow-[3px_3px_0_var(--ink)] outline-none focus:bg-[#FFFBE0] focus:shadow-[3px_3px_0_var(--a1)]',
+    label: 'block font-display text-base uppercase tracking-wider mb-1',
+    op: 'flex items-center gap-2.5 p-3 text-left font-bold text-[13px] bg-[var(--paper)] border-2 border-[var(--ink)] rounded-[4px_14px_4px_14px] shadow-[3px_3px_0_var(--ink)] cursor-pointer transition-[transform,box-shadow,background] duration-100 hover:-rotate-1 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_var(--ink)] hover:bg-[var(--a2)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none',
+    result: 'flex justify-between items-center gap-2 text-left p-2.5 cursor-pointer bg-[var(--paper)] border-2 border-[var(--ink)] rounded-[4px_12px_4px_12px] shadow-[3px_3px_0_var(--ink)] transition-[transform,box-shadow,background] duration-100 hover:bg-[var(--a2)] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[5px_5px_0_var(--ink)]',
+    crumb: 'text-xs font-bold px-2.5 py-1 border-2 border-[var(--ink)] rounded-[3px] bg-[var(--paper)] cursor-pointer whitespace-nowrap max-w-[180px] truncate hover:bg-[var(--a2)] -rotate-1',
+    crumbLast: 'bg-[var(--a3)]'
+  };
+
+  /* Apply shared presets to static buttons/inputs */
+  function applyPresets() {
+    document.querySelectorAll('.btn-neo').forEach(el => {
+      el.className = el.className.replace(/\bbtn-neo\b/g, '').trim();
+      el.classList.add(...CLS.btn.split(' '));
+      if (el.classList.contains('btn-ghost')) { el.classList.remove('btn-ghost'); el.classList.add(...CLS.ghost.split(' ')); }
+      if (el.classList.contains('btn-accent')) { el.classList.remove('btn-accent'); el.classList.add(...CLS.accent.split(' ')); }
+      if (el.classList.contains('btn-danger')) { el.classList.remove('btn-danger'); el.classList.add(...CLS.danger.split(' ')); }
+    });
+    document.querySelectorAll('.ib').forEach(el => { el.className = CLS.ib; });
+    document.querySelectorAll('.op').forEach(el => {
+      el.className = CLS.op;
+      if (el.classList.contains('op-danger')) el.className = CLS.op + ' !bg-[#FF2D2D] !text-white';
+    });
+    document.querySelectorAll('.field').forEach(el => { el.className = CLS.field; });
+    document.querySelectorAll('.label').forEach(el => { el.className = CLS.label; });
+    document.querySelectorAll('.dialog').forEach(el => {
+      el.className = 'bg-[var(--paper)] border-4 border-[var(--ink)] rounded-[6px_24px_6px_22px] shadow-[10px_10px_0_var(--ink)] p-5 grid gap-3.5 w-[min(460px,100%)] max-h-[calc(100vh-32px)] overflow-auto -rotate-[0.6deg]';
+    });
+    document.querySelectorAll('.overlay').forEach(el => {
+      el.classList.add('fixed', 'inset-0', 'z-50', 'bg-black/60', 'items-center', 'justify-center', 'p-4');
+    });
+  }
+
+  /* =========================================================
+     DATA (in-memory only; resets on reload)
+  ========================================================= */
+  const TODAY = new Date().toISOString().slice(0, 10);
+  const SEED = [
+    { id: 1, parent: null, title: 'Projects & Strategy', content: 'Design systems and architecture overview.' },
+    { id: 2, parent: 1, title: 'Color Palette Tokens', content: 'Warm Paper, Nordic Mist, Twilight Slate, Warm Espresso.' },
+    { id: 3, parent: 2, title: 'Contrast Verification', content: 'Ensure all themes pass WCAG AAA standards (> 7:1 ratio).' },
+    { id: 4, parent: 1, title: 'Mobile Gestures', content: 'Refined touch targets and breadcrumbs handling.' },
+    { id: 5, parent: null, title: 'Reading Notes', content: 'Excerpts and thoughts on engineering and design.' },
+    { id: 6, parent: 5, title: 'Typography and Contrast', content: 'Why pure blacks cause halation on dark OLED displays.' }
+  ].map(n => ({ ...n, created: TODAY, updated: TODAY }));
+
+  const S = {
+    nodes: JSON.parse(JSON.stringify(SEED)),
+    nextId: 7,
+    expanded: new Set([1]),
+    active: 1,
+    clip: null,        // { op: 'cut'|'copy', id, title }
+    badge: 'count',    // count | depth | none
+    theme: 'spray',
+    editId: null,
+    createParent: null,
+    opsId: null,
+    onConfirm: null
+  };
+
+  /* ---------- Tree helpers ---------- */
+  const byId = id => S.nodes.find(n => n.id === id);
+  const kids = id => S.nodes.filter(n => n.parent === id);
+  const desc = id => kids(id).flatMap(k => [k.id, ...desc(k.id)]);
+  const depthOf = id => { let d = 0, n = byId(id); while (n && n.parent != null) { d++; n = byId(n.parent); } return d; };
+  const pathOf = id => { const out = []; let n = byId(id); while (n) { out.unshift(n); n = n.parent == null ? null : byId(n.parent); } return out; };
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function createNode(parent, title, content) {
+    const n = { id: S.nextId++, parent, title, content, created: TODAY, updated: TODAY };
+    S.nodes.push(n);
+    return n;
+  }
+
+  function cascadeDelete(id) {
+    const ids = new Set([id, ...desc(id)]);
+    S.nodes = S.nodes.filter(n => !ids.has(n.id));
+    if (ids.has(S.active)) S.active = null;
+    if (S.clip && ids.has(S.clip.id)) S.clip = null;
+    ids.forEach(i => S.expanded.delete(i));
+    return ids.size;
+  }
+
+  function moveNode(id, parent) {
+    if (parent === id || desc(id).includes(parent)) throw new Error('Cannot move a note inside itself.');
+    const n = byId(id);
+    n.parent = parent;
+    n.updated = TODAY;
+  }
+
+  function copySubtree(id, parent) {
+    const clone = (orig, newParent, top) => {
+      const childList = kids(orig.id);             // snapshot before pushing clones
+      const c = { ...orig, id: S.nextId++, parent: newParent,
+        title: top ? `${orig.title} (Copy)` : orig.title, created: TODAY, updated: TODAY };
+      S.nodes.push(c);
+      childList.forEach(k => clone(k, c.id, false));
+      return c;
+    };
+    return clone(byId(id), parent, true);
+  }
+
+  /* ---------- Rendering ---------- */
+  function badgeFor(n) {
+    if (S.badge === 'count') {
+      const dc = desc(n.id).length;
+      return dc > 0 ? `<span class="${CLS.badge}" title="${dc} descendants">${dc}</span>` : '';
+    }
+    if (S.badge === 'depth') return `<span class="${CLS.badge}" title="Depth">d:${depthOf(n.id)}</span>`;
+    return '';
+  }
+
+  function rowHTML(n) {
+    const ch = kids(n.id);
+    const has = ch.length > 0;
+    const open = S.expanded.has(n.id);
+    const isSel = S.active === n.id;
+    const isCut = S.clip && S.clip.op === 'cut' && S.clip.id === n.id;
+    const rowCls = `${CLS.row} ${isSel ? '!bg-[var(--sel)]' : ''} ${isCut ? 'opacity-40 !border-dashed' : ''}`;
+    return `
+      <div class="relative">
+        <div class="${rowCls}" data-row="${n.id}">
+          <button class="${CLS.chev}" data-act="toggle" data-id="${n.id}"
+            aria-label="${open ? 'Collapse' : 'Expand'} ${esc(n.title)}"
+            aria-expanded="${has ? open : 'false'}" ${has ? '' : 'disabled'}>${has ? (open ? '&#9662;' : '&#9656;') : '&bull;'}</button>
+          <button class="flex-1 min-w-0 flex items-center gap-2 bg-transparent border-0 px-0.5 py-1 text-left cursor-pointer text-sm font-bold" data-act="select" data-id="${n.id}">
+            <span class="truncate">${esc(n.title)}</span>${badgeFor(n)}
+          </button>
+          <div class="flex gap-1.5 shrink-0">
+            <button class="${CLS.ib} max-sm:w-8 max-sm:h-8" data-act="edit" data-id="${n.id}" title="View / edit" aria-label="View or edit ${esc(n.title)}">&#9998;</button>
+            <button class="${CLS.ib} max-sm:w-8 max-sm:h-8" data-act="add" data-id="${n.id}" title="Add sub-note" aria-label="Add sub-note to ${esc(n.title)}">+</button>
+            <button class="${CLS.ib} max-sm:w-8 max-sm:h-8" data-act="ops" data-id="${n.id}" title="More" aria-label="More operations for ${esc(n.title)}">&#8943;</button>
+          </div>
+        </div>
+        ${has && open ? `<div class="ml-4 max-sm:ml-2.5 pl-4 max-sm:pl-2.5 border-l-4 border-[var(--ink)]">${ch.map(rowHTML).join('')}</div>` : ''}
+      </div>`;
+  }
+
+  function renderTree() {
+    const roots = kids(null);
+    document.getElementById('tree').innerHTML = roots.length
+      ? roots.map(rowHTML).join('')
+      : `<div class="bg-[var(--paper)] border-2 border-[var(--ink)] rounded-[6px_22px_6px_18px] shadow-[6px_6px_0_var(--ink)] text-center py-10 px-5 font-display text-2xl uppercase">Blank wall.<br><span class="font-mono-ui normal-case text-xs font-normal">Create a root to start painting.</span></div>`;
+  }
+
+  function renderCrumbs() {
+    const el = document.getElementById('crumbs');
+    if (S.active == null || !byId(S.active)) {
+      el.innerHTML = `<button class="${CLS.crumb} ${CLS.crumbLast}" data-act="home" aria-current="page">&#8962; Roots</button>`;
+      return;
+    }
+    const p = pathOf(S.active);
+    el.innerHTML = `<button class="${CLS.crumb}" data-act="home">&#8962; Roots</button>` +
+      p.map((n, i) => {
+        const last = i === p.length - 1;
+        return `<span class="font-bold" aria-hidden="true">/</span>
+          <button class="${CLS.crumb} ${last ? CLS.crumbLast : ''}" data-act="select" data-id="${n.id}" title="${esc(n.title)}"
+            ${last ? 'aria-current="page"' : ''}>${esc(n.title)}</button>`;
+      }).join('');
+    el.scrollLeft = el.scrollWidth;
+  }
+
+  function renderStats() {
+    const roots = kids(null).length;
+    const maxD = Math.max(0, ...S.nodes.map(n => depthOf(n.id)));
+    document.getElementById('stats').textContent = `${S.nodes.length} pieces  /  ${roots} walls  /  max depth ${maxD}`;
+  }
+
+  function renderClip() {
+    const bar = document.getElementById('clipbar');
+    bar.classList.toggle('hidden', !S.clip);
+    bar.classList.toggle('flex', !!S.clip);
+    if (!S.clip) return;
+    document.getElementById('clipKicker').textContent = S.clip.op === 'cut' ? 'Ready to move (cut)' : 'Ready to copy';
+    document.getElementById('clipName').textContent = S.clip.title;
+  }
+
+  function renderTicker() {
+    const words = ['Tag it', 'Stack it', 'Cut the crew', 'Copy the tag', 'Paste up', 'Buff it', 'Own the wall', 'No sleep'];
+    const chunk = words.map(w => `${w} \u2726 `).join('');
+    document.getElementById('ticker').textContent = (chunk + chunk + chunk + chunk).repeat(2);
+  }
+
+  function updateBadgeBtn() {
+    document.getElementById('badgeBtn').textContent = `Badge: ${S.badge}`;
+  }
+
+  function updateThemeButtons() {
+    document.querySelectorAll('[data-act="theme"]').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.theme === S.theme)));
+  }
+
+  function renderAll() {
+    renderTree();
+    renderCrumbs();
+    renderClip();
+    renderStats();
+    updateBadgeBtn();
+    updateThemeButtons();
+  }
+
+  /* ---------- UI helpers ---------- */
+  let toastTimer;
+  function toast(msg, isErr = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.toggle('!bg-[#FF2D2D]', isErr);
+    t.classList.remove('toast-hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('toast-hidden'), 2400);
+  }
+
+  function openModal(id) {
+    const m = document.getElementById(id);
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+    const focusTarget = m.querySelector('input, textarea') || m.querySelector('.btn-accent, button');
+    if (focusTarget) setTimeout(() => focusTarget.focus(), 30);
+  }
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  }
+  function closeAllModals() {
+    document.querySelectorAll('.overlay').forEach(o => { if (!o.classList.contains('hidden')) closeModal(o.id); });
+  }
+
+  function openOps(id) {
+    S.opsId = id;
+    const n = byId(id);
+    document.getElementById('opsTitle').textContent = n.title;
+    document.getElementById('opsKicker').textContent = `ID ${id}  /  Depth ${depthOf(id)}`;
+    document.getElementById('opsPaste').hidden = !(S.clip && S.clip.id !== id);
+    ['opsPaste', 'opsCut', 'opsCopy', 'opsDelete'].forEach(x => document.getElementById(x).dataset.id = id);
+    openModal('ops');
+  }
+
+  function openEditor(id) {
+    const n = byId(id);
+    if (!n) return;
+    S.editId = id;
+    document.getElementById('edTitle').value = n.title;
+    document.getElementById('edContent').value = n.content;
+    document.getElementById('edSave').disabled = true;
+    document.getElementById('edStatus').textContent = `Updated ${n.updated}`;
+    document.getElementById('edPills').innerHTML = `
+      <span class="${CLS.pill}">ID ${n.id}</span>
+      <span class="${CLS.pill} bg-[var(--a3)]">Depth ${depthOf(n.id)}</span>
+      <span class="${CLS.pill}">${kids(n.id).length} direct children</span>`;
+    openModal('editor');
+  }
+
+  function openCreate(parent) {
+    S.createParent = parent;
+    document.getElementById('createTitle').textContent = parent == null ? 'New wall' : 'New piece';
+    document.getElementById('newTitle').value = '';
+    document.getElementById('newContent').value = '';
+    openModal('create');
+  }
+
+  function openConfirm(text, fn) {
+    document.getElementById('confirmText').textContent = text;
+    S.onConfirm = fn;
+    openModal('confirm');
+  }
+
+  function renderResults(q) {
+    const box = document.getElementById('results');
+    const query = q.trim().toLowerCase();
+    const empty = msg => `<div class="text-xs text-center p-3.5 font-bold">${msg}</div>`;
+    if (!query) { box.innerHTML = empty('Type to search the wall...'); return; }
+    const hits = S.nodes.filter(n => n.title.toLowerCase().includes(query) || (n.content || '').toLowerCase().includes(query));
+    if (!hits.length) { box.innerHTML = empty('Nothing found. Try another tag.'); return; }
+    box.innerHTML = hits.map(n => `
+      <button class="${CLS.result}" data-act="goto" data-id="${n.id}">
+        <span class="min-w-0">
+          <span class="block font-bold text-[13px] truncate">${esc(n.title)}</span>
+          <span class="block text-[11px] text-neutral-700 truncate">${esc(n.content || 'No content')}</span>
+        </span>
+        <span class="${CLS.badge}">d:${depthOf(n.id)}</span>
+      </button>`).join('');
+  }
+
+  function goto(id) {
+    pathOf(id).slice(0, -1).forEach(n => S.expanded.add(n.id));
+    S.active = id;
+    closeModal('search');
+    renderAll();
+    const row = document.querySelector(`[data-row="${id}"]`);
+    if (row) {
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      row.classList.add('flash');
+      setTimeout(() => row.classList.remove('flash'), 1300);
+    }
+  }
+
+  /* ---------- Actions ---------- */
+  function setTheme(name) {
+    S.theme = name;
+    document.body.className = `theme-${name} font-mono-ui text-black text-sm leading-relaxed antialiased overflow-x-hidden min-h-screen`;
+    updateThemeButtons();
+  }
+
+  function paste(target) {
+    if (!S.clip) return;
+    const { op, id } = S.clip;
+    try {
+      if (op === 'cut') moveNode(id, target);
+      else copySubtree(id, target);
+      if (target != null) S.expanded.add(target);
+      S.clip = null;
+      closeModal('ops');
+      toast(op === 'cut' ? 'Moved. Clean lines.' : 'Copied with all pieces.');
+      renderAll();
+    } catch (e) {
+      toast(e.message, true);
+    }
+  }
+
+  document.addEventListener('click', e => {
+    if (e.target.classList && e.target.classList.contains('overlay')) {
+      closeModal(e.target.id);
+      return;
+    }
+
+    const el = e.target.closest('[data-act]');
+    if (!el || el.disabled) return;
+
+    const act = el.dataset.act;
+    const id = el.dataset.id !== undefined && el.dataset.id !== '' ? Number(el.dataset.id) : null;
+
+    switch (act) {
+      case 'theme': setTheme(el.dataset.theme); break;
+
+      case 'badge': {
+        const modes = ['count', 'depth', 'none'];
+        S.badge = modes[(modes.indexOf(S.badge) + 1) % modes.length];
+        renderAll();
+        break;
+      }
+
+      case 'toggle':
+        S.expanded.has(id) ? S.expanded.delete(id) : S.expanded.add(id);
+        renderTree();
+        break;
+
+      case 'select':
+        S.active = id;
+        if (id != null) S.expanded.add(id);
+        renderAll();
+        break;
+
+      case 'home':
+        S.active = null;
+        renderAll();
+        break;
+
+      case 'edit': openEditor(id); break;
+      case 'add': openCreate(id); break;
+      case 'add-root': openCreate(null); break;
+      case 'ops': openOps(id); break;
+
+      case 'cut':
+      case 'copy': {
+        const n = byId(id);
+        S.clip = { op: act, id, title: n.title };
+        closeModal('ops');
+        toast(act === 'cut' ? 'Cut. Pick a wall.' : 'Copied to clipboard.');
+        renderAll();
+        break;
+      }
+
+      case 'paste': paste(id); break;
+
+      case 'clear-clip':
+        S.clip = null;
+        renderAll();
+        break;
+
+      case 'delete': {
+        const n = byId(id);
+        closeModal('ops');
+        const sub = desc(id).length;
+        openConfirm(`Buff out "${n.title}" and ${sub} nested piece${sub === 1 ? '' : 's'}?`, () => {
+          const removed = cascadeDelete(id);
+          toast(`Buffed out ${removed} piece${removed === 1 ? '' : 's'}.`);
+          renderAll();
+        });
+        break;
+      }
+
+      case 'confirm-yes':
+        closeModal('confirm');
+        if (S.onConfirm) S.onConfirm();
+        S.onConfirm = null;
+        break;
+
+      case 'save': {
+        const title = document.getElementById('edTitle').value.trim();
+        const content = document.getElementById('edContent').value;
+        if (!title) { toast('Title cannot be empty.', true); break; }
+        const n = byId(S.editId);
+        n.title = title;
+        n.content = content;
+        n.updated = TODAY;
+        document.getElementById('edSave').disabled = true;
+        document.getElementById('edStatus').textContent = 'Saved!';
+        toast('Piece saved.');
+        renderAll();
+        break;
+      }
+
+      case 'submit-create': {
+        const title = document.getElementById('newTitle').value.trim();
+        const content = document.getElementById('newContent').value;
+        if (!title) { toast('Name your piece first.', true); document.getElementById('newTitle').focus(); break; }
+        createNode(S.createParent, title, content);
+        if (S.createParent != null) S.expanded.add(S.createParent);
+        closeModal('create');
+        toast('Piece created.');
+        renderAll();
+        break;
+      }
+
+      case 'search':
+        document.getElementById('searchInput').value = '';
+        renderResults('');
+        openModal('search');
+        break;
+
+      case 'goto': goto(id); break;
+
+      case 'close': closeModal(el.dataset.modal); break;
+    }
+  });
+
+  ['edTitle', 'edContent'].forEach(fid => {
+    document.getElementById(fid).addEventListener('input', () => {
+      document.getElementById('edSave').disabled = false;
+      document.getElementById('edStatus').textContent = 'Unsaved changes';
+    });
+  });
+
+  document.getElementById('newTitle').addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.querySelector('[data-act="submit-create"]').click();
+  });
+  document.getElementById('searchInput').addEventListener('input', e => renderResults(e.target.value));
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeAllModals();
+  });
+
+  /* ---------- Init ---------- */
+  applyPresets();
+  renderTicker();
+  setTheme(S.theme);
+  renderAll();
+</script>
+</body>
+</html>
